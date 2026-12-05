@@ -82,6 +82,14 @@ a.btn{display:block;text-align:center;text-decoration:none;color:#fff}
 .svcrow{display:grid;grid-template-columns:1fr 90px 40px;gap:8px;margin-bottom:8px}
 .svcrow input{margin:0}
 .svcrow button{background:#3a1d1d;color:var(--bad);border:1px solid #5a2222;border-radius:12px}
+.alert{background:#2a2412;border-color:#7a5f14}
+.alert>b{color:var(--warn);font-size:16px}
+.alert .item{background:#1f1b0e;border-color:#5a4513;margin-bottom:6px}
+.usegrid{display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:center;margin-bottom:8px}
+.usegrid input{margin:0}
+.usegrid span{font-size:15px}
+nav button span{position:relative}
+.dot{position:absolute;top:-2px;right:-6px;width:10px;height:10px;border-radius:50%;background:var(--bad);border:2px solid #0f0f14}
 </style>
 </head>
 <body>
@@ -119,14 +127,19 @@ function ensureTpl(){
   if(!S.templates||typeof S.templates!=='object')S.templates={};
   Object.keys(TPL_DEFAULT).forEach(function(k){if(typeof S.templates[k]!=='string')S.templates[k]=TPL_DEFAULT[k]});
 }
+function ensureStock(){
+  if(!Array.isArray(S.stock))S.stock=[];
+  if(!Array.isArray(S.stockLog))S.stockLog=[];
+  S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
+}
 function seed(){
-  return {v:1,clients:[],appts:[],cash:[],
+  return {v:1,clients:[],appts:[],cash:[],stock:[],stockLog:[],
     services:[{id:uid(),name:'Manicure',price:40},{id:uid(),name:'Pedicure',price:45},{id:uid(),name:'Mão e pé',price:80},{id:uid(),name:'Alongamento (gel/fibra)',price:180},{id:uid(),name:'Manutenção de alongamento',price:120},{id:uid(),name:'Esmaltação em gel',price:70},{id:uid(),name:'Remoção',price:30},{id:uid(),name:'Nail art (por unha)',price:5}]};
 }
 function load(){
   try{var raw=localStorage.getItem(KEY); if(raw){S=JSON.parse(raw)}}catch(e){memoryOnly=true}
   if(!S||!S.clients){S=seed()}
-  ensureTpl();
+  ensureTpl();ensureStock();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memoryOnly=true}}
 
@@ -136,6 +149,135 @@ function apptsOn(d){return S.appts.filter(function(a){return a.date===d}).sort(f
 function cname(id){var c=clientById(id);return c?c.name:'(cliente removido)'}
 
 function toast(t){var el=document.getElementById('toast');el.textContent=t;el.className='show';setTimeout(function(){el.className=''},1800)}
+
+/* ---------- estoque ---------- */
+var UNITS=['g','ml','un','kg','L'];
+function num(v){return +String(v).replace(',','.')||0}
+function r3(n){return Math.round(n*1000)/1000}
+function fq(n,u){return (+n||0).toLocaleString('pt-BR',{maximumFractionDigits:2})+' '+u}
+function itemById(id){return S.stock.filter(function(i){return i.id===id})[0]}
+function isLow(it){return (+it.qty||0)<=(+it.min||0)}
+function lowItems(){return S.stock.filter(isLow).sort(function(a,b){return a.name.localeCompare(b.name,'pt-BR')})}
+function logStock(it,delta,reason,aid){
+  S.stockLog.unshift({id:uid(),ts:Date.now(),itemId:it.id,name:it.name,unit:it.unit,delta:r3(delta),after:it.qty,reason:reason,apptId:aid||''});
+  if(S.stockLog.length>500)S.stockLog.length=500;
+}
+function svcFor(a){return S.services.filter(function(s){return s.name===a.service})[0]}
+function usesText(uses){
+  return (uses||[]).map(function(u){var it=itemById(u.itemId);return it&&u.qty>0?it.name+' '+fq(u.qty,it.unit):''}).filter(Boolean).join(', ');
+}
+function debitStock(a){
+  var s=svcFor(a), short=0; a.stockUsed=[];
+  if(!s||!s.uses)return 0;
+  s.uses.forEach(function(u){
+    var it=itemById(u.itemId); if(!it||!(u.qty>0))return;
+    var d=Math.min(it.qty,u.qty); if(d<u.qty)short++;
+    if(d<=0)return;
+    it.qty=r3(it.qty-d); a.stockUsed.push({itemId:it.id,qty:d});
+    logStock(it,-d,'Atendimento: '+cname(a.clientId)+' — '+a.service,a.id);
+  });
+  return short;
+}
+function refundStock(a){
+  (a.stockUsed||[]).forEach(function(u){var it=itemById(u.itemId);if(!it)return;it.qty=r3(it.qty+u.qty);logStock(it,u.qty,'Devolvido (atendimento reaberto ou excluído)',a.id)});
+  a.stockUsed=[];
+}
+function lowCard(full){
+  var l=lowItems(); if(!l.length)return '';
+  var h='<div class="card alert"><b>🛒 Hora de comprar</b><div class="note" style="margin:2px 0 10px">Estes itens chegaram no estoque mínimo ou abaixo dele:</div>';
+  h+=l.map(function(i){return '<button class="item" data-act="stockItem" data-id="'+i.id+'"><div class="m"><b>'+esc(i.name)+'</b><small>Tem '+esc(fq(i.qty,i.unit))+' · mínimo '+esc(fq(i.min,i.unit))+'</small></div><span class="badge bad">'+(i.qty<=0?'Acabou':'Comprar')+'</span></button>'}).join('');
+  if(full)h+='<button class="btn sm sec" style="margin-top:6px" data-act="copyList">Copiar lista de compras</button>';
+  else h+='<button class="btn sm sec" style="margin-top:6px" data-act="tab" data-id="estoque">Abrir estoque</button>';
+  return h+'</div>';
+}
+function vEstoque(){
+  var low=lowItems().length;
+  var h=lowCard(true);
+  h+='<div class="row"><div class="stat"><span>Itens cadastrados</span><b>'+S.stock.length+'</b></div><div class="stat"><span>Hora de comprar</span><b style="color:'+(low?'var(--warn)':'var(--ok)')+'">'+low+'</b></div></div>';
+  h+='<h2>Meu estoque</h2>';
+  var list=S.stock.slice().sort(function(a,b){return (isLow(b)-isLow(a))||a.name.localeCompare(b.name,'pt-BR')});
+  h+=list.length?list.map(function(i){
+    var lw=isLow(i);
+    return '<button class="item" data-act="stockItem" data-id="'+i.id+'"><div class="m"><b>'+esc(i.name)+'</b><small>mínimo '+esc(fq(i.min,i.unit))+'</small></div><div class="r">'+esc(fq(i.qty,i.unit))+'<br><span class="badge '+(lw?'bad':'ok')+'">'+(i.qty<=0?'Acabou':lw?'Comprar':'OK')+'</span></div></button>';
+  }).join(''):'<div class="empty">Nenhum item ainda.<br>Toque no + para cadastrar o primeiro.</div>';
+  h+='<h2>Consumo por procedimento</h2><p class="note">Toque num procedimento e diga quanto de cada item ele usa. Quando você concluir o atendimento na agenda, o estoque é debitado sozinho.</p>';
+  h+=S.services.map(function(sv){
+    var t=usesText(sv.uses), cost=(sv.uses||[]).reduce(function(c,u){var it=itemById(u.itemId);return c+(it&&it.cost?it.cost*u.qty:0)},0);
+    return '<button class="item" data-act="svcUse" data-id="'+sv.id+'"><div class="m"><b>'+esc(sv.name)+'</b><small>'+(t?esc(t)+(cost?' · material ≈ '+money(cost):''):'Sem consumo definido')+'</small></div><span class="badge">Editar</span></button>';
+  }).join('');
+  h+='<h2>Últimas movimentações</h2>';
+  h+=S.stockLog.length?S.stockLog.slice(0,20).map(logRow).join(''):'<div class="empty">Ainda sem movimentações.</div>';
+  return h+'<button class="fab" data-act="newStock">+</button>';
+}
+function logRow(l){
+  var d=new Date(l.ts), when=pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  return '<div class="kv"><span>'+when+' · '+esc(l.name)+'<br><small>'+esc(l.reason)+'</small></span><b style="color:'+(l.delta>=0?'var(--ok)':'var(--bad)')+'">'+(l.delta>=0?'+':'−')+esc(fq(Math.abs(l.delta),l.unit))+'</b></div>';
+}
+function stockForm(id){
+  var it=id?itemById(id):null;
+  var units=UNITS.slice(); if(it&&units.indexOf(it.unit)<0)units.push(it.unit);
+  var h='<h3>'+(it?'Editar item':'Novo item do estoque')+'</h3>';
+  h+='<label>Nome do item<input id="s_name" value="'+esc(it?it.name:'')+'" placeholder="Ex.: Massa de modelar unha"></label>';
+  h+='<label>Unidade de medida'+chipsHtml('s_unit',units,it?it.unit:'g')+'</label>';
+  if(!it)h+='<label>Quantidade que tenho agora<input id="s_qty" type="number" inputmode="decimal" step="any" placeholder="Ex.: 100"></label>';
+  h+='<label>Estoque mínimo (obrigatório) — o app avisa quando chegar nesse valor<input id="s_min" type="number" inputmode="decimal" step="any" value="'+(it?it.min:'')+'" placeholder="Ex.: 20"></label>';
+  h+='<label>Custo por unidade, em R$ (opcional)<input id="s_cost" type="number" inputmode="decimal" step="any" value="'+(it&&it.cost?it.cost:'')+'" placeholder="Ex.: 0,50 por grama"></label>';
+  h+='<div class="stack"><button class="btn" data-act="saveStock" data-id="'+(id||'')+'">Salvar</button>'+(it?'<button class="btn bad" data-act="delStock" data-id="'+id+'">Excluir item</button>':'')+'<button class="btn sec" data-act="'+(it?'stockItem':'closeSheet')+'" data-id="'+(id||'')+'">Cancelar</button></div>';
+  sheet(h);
+}
+function saveStock(id){
+  var name=val('s_name').trim(); if(!name){toast('Digite o nome do item');return}
+  if(val('s_min')===''){toast('Informe o estoque mínimo');return}
+  var it=id?itemById(id):{id:uid(),qty:0};
+  it.name=name;it.unit=chipVal('s_unit')||'un';it.min=Math.max(0,num(val('s_min')));it.cost=Math.max(0,num(val('s_cost')));
+  if(!id){it.qty=Math.max(0,r3(num(val('s_qty'))));S.stock.push(it);if(it.qty>0)logStock(it,it.qty,'Estoque inicial')}
+  save();closeSheet();render();toast('Item salvo');
+}
+function stockDetail(id){
+  var it=itemById(id); if(!it)return;
+  var lw=isLow(it), hist=S.stockLog.filter(function(l){return l.itemId===id}).slice(0,10);
+  var h='<h3>'+esc(it.name)+' <span class="badge '+(lw?'bad':'ok')+'">'+(it.qty<=0?'Acabou':lw?'Hora de comprar':'OK')+'</span></h3><div class="card">';
+  h+='<div class="kv"><span>Quantidade atual</span><b>'+esc(fq(it.qty,it.unit))+'</b></div><div class="kv"><span>Estoque mínimo</span><b>'+esc(fq(it.min,it.unit))+'</b></div>';
+  if(it.cost)h+='<div class="kv"><span>Custo por '+esc(it.unit)+'</span><b>'+money(it.cost)+'</b></div>';
+  h+='</div><div class="stack"><button class="btn" data-act="stockMove" data-id="'+id+'" data-kind="in">＋ Entrada (comprei / repus)</button><button class="btn sec" data-act="stockMove" data-id="'+id+'" data-kind="adj">Ajustar quantidade (contei de novo)</button><button class="btn sec" data-act="editStock" data-id="'+id+'">Editar nome, unidade e mínimo</button></div>';
+  h+='<h2>Histórico deste item</h2>'+(hist.length?hist.map(logRow).join(''):'<div class="empty">Sem movimentações.</div>');
+  h+='<div class="stack" style="margin-top:12px"><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
+  sheet(h);
+}
+function stockMove(id,kind){
+  var it=itemById(id); if(!it)return;
+  var h='<h3>'+(kind==='in'?'Entrada: ':'Ajustar: ')+esc(it.name)+'</h3><p class="note">Agora tem '+esc(fq(it.qty,it.unit))+'.</p>';
+  h+=kind==='in'?'<label>Quanto chegou ('+esc(it.unit)+')<input id="mv_q" type="number" inputmode="decimal" step="any" placeholder="Ex.: 100"></label>':'<label>Quantidade correta agora ('+esc(it.unit)+')<input id="mv_q" type="number" inputmode="decimal" step="any" value="'+it.qty+'"></label>';
+  h+='<div class="stack"><button class="btn" data-act="saveMove" data-id="'+id+'" data-kind="'+kind+'">Salvar</button><button class="btn sec" data-act="stockItem" data-id="'+id+'">Cancelar</button></div>';
+  sheet(h);
+}
+function saveMove(id,kind){
+  var it=itemById(id); if(!it)return;
+  if(val('mv_q')===''){toast('Informe a quantidade');return}
+  var q=num(val('mv_q'));
+  if(kind==='in'){if(!(q>0)){toast('Informe a quantidade');return}it.qty=r3(it.qty+q);logStock(it,q,'Entrada (reposição)')}
+  else{if(q<0){toast('Quantidade inválida');return}var d=r3(q-it.qty);it.qty=r3(q);if(d)logStock(it,d,'Ajuste manual')}
+  save();closeSheet();render();toast('Estoque atualizado');
+}
+function svcUseSheet(sid){
+  var sv=S.services.filter(function(x){return x.id===sid})[0]; if(!sv)return;
+  var h='<h3>'+esc(sv.name)+'</h3><p class="note">Quanto de cada item este procedimento usa, por atendimento. Deixe em branco o que não usa.</p>';
+  if(!S.stock.length)h+='<div class="empty">Cadastre itens no estoque primeiro.</div>';
+  else h+=S.stock.slice().sort(function(a,b){return a.name.localeCompare(b.name,'pt-BR')}).map(function(i){
+    var u=(sv.uses||[]).filter(function(x){return x.itemId===i.id})[0];
+    return '<div class="usegrid"><span>'+esc(i.name)+' <small style="color:var(--mut)">('+esc(i.unit)+')</small></span><input class="su" data-iid="'+i.id+'" type="number" inputmode="decimal" step="any" value="'+(u&&u.qty>0?u.qty:'')+'" placeholder="0"></div>';
+  }).join('');
+  h+='<div class="stack" style="margin-top:12px"><button class="btn" data-act="saveUse" data-id="'+sid+'">Salvar</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>';
+  sheet(h);
+}
+function saveUse(sid){
+  var sv=S.services.filter(function(x){return x.id===sid})[0]; if(!sv)return;
+  var out=[]; document.querySelectorAll('.su').forEach(function(inp){var q=num(inp.value);if(q>0)out.push({itemId:inp.getAttribute('data-iid'),qty:q})});
+  sv.uses=out;save();closeSheet();render();toast('Consumo salvo');
+}
+function shoppingText(){
+  return '🛒 Lista de compras\n'+lowItems().map(function(i){return '• '+i.name+' (tenho '+fq(i.qty,i.unit)+', mínimo '+fq(i.min,i.unit)+')'}).join('\n');
+}
 
 /* ---------- views ---------- */
 function apptItem(a){
@@ -151,6 +293,7 @@ function vHoje(){
   var left=list.filter(function(a){return a.status==='agendado'}).length;
   var h='<div class="card hero"><small>Hoje</small><div class="big">'+valid.length+' atendimento'+(valid.length===1?'':'s')+'</div><small>Previsto '+money(expected)+' · Recebido '+money(received)+'</small></div>';
   h+='<div class="row"><div class="stat"><span>Faltam</span><b>'+left+'</b></div><div class="stat"><span>Clientes</span><b>'+S.clients.length+'</b></div></div>';
+  h+=lowCard(false);
   h+='<h2>Agenda de hoje</h2>';
   h+=list.length?list.map(apptItem).join(''):'<div class="empty">Nada marcado para hoje.<br>Toque no + para agendar.</div>';
   var bd=birthdays(7);
@@ -213,14 +356,14 @@ function vCaixa(){
   }).join(''):'<div class="empty">Sem movimentações neste mês.</div>';
   return h;
 }
-var TITLES={hoje:'Hoje',agenda:'Agenda',clientes:'Clientes',caixa:'Caixa'};
+var TITLES={hoje:'Hoje',agenda:'Agenda',clientes:'Clientes',estoque:'Estoque',caixa:'Caixa'};
 function render(){
   var d=new Date();
   document.getElementById('top').innerHTML='<div><h1>'+TITLES[view]+'</h1><small>'+d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+'</small></div><button class="icon" data-act="settings" aria-label="Configurações">⚙️</button>';
-  var fn={hoje:vHoje,agenda:vAgenda,clientes:vClientes,caixa:vCaixa}[view];
+  var fn={hoje:vHoje,agenda:vAgenda,clientes:vClientes,estoque:vEstoque,caixa:vCaixa}[view];
   document.getElementById('main').innerHTML=fn();
-  var tabs=[['hoje','🏠','Hoje'],['agenda','📅','Agenda'],['clientes','👥','Clientes'],['caixa','💰','Caixa']];
-  document.getElementById('tabs').innerHTML=tabs.map(function(t){return '<button data-act="tab" data-id="'+t[0]+'" class="'+(view===t[0]?'on':'')+'"><span>'+t[1]+'</span>'+t[2]+'</button>'}).join('');
+  var tabs=[['hoje','🏠','Hoje'],['agenda','📅','Agenda'],['clientes','👥','Clientes'],['estoque','📦','Estoque'],['caixa','💰','Caixa']], lowN=lowItems().length;
+  document.getElementById('tabs').innerHTML=tabs.map(function(t){return '<button data-act="tab" data-id="'+t[0]+'" class="'+(view===t[0]?'on':'')+'"><span>'+t[1]+(t[0]==='estoque'&&lowN?'<i class="dot"></i>':'')+'</span>'+t[2]+'</button>'}).join('');
   var q=document.getElementById('q');
   if(q){q.addEventListener('input',function(){search=q.value;var pos=q.selectionStart;render();var n=document.getElementById('q');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}})}
 }
@@ -232,7 +375,7 @@ function sheet(html){
 function collectSvcs(){
   var box=document.getElementById('svcs'); if(!box)return false;
   var out=[];
-  box.querySelectorAll('.svcrow').forEach(function(r){var n=r.querySelector('.sn').value.trim();if(n)out.push({id:r.getAttribute('data-sid'),name:n,price:+String(r.querySelector('.sp').value).replace(',','.')||0})});
+  box.querySelectorAll('.svcrow').forEach(function(r){var n=r.querySelector('.sn').value.trim();if(n){var sid=r.getAttribute('data-sid'),old=S.services.filter(function(x){return x.id===sid})[0];out.push({id:sid,name:n,price:+String(r.querySelector('.sp').value).replace(',','.')||0,uses:old&&old.uses?old.uses:[]})}});
   S.services=out;save();return true;
 }
 function closeSheet(){collectSvcs();document.getElementById('sheetWrap').innerHTML=''}
@@ -293,7 +436,10 @@ function apptDetail(id){
   var h='<h3>'+esc(cname(a.clientId))+'</h3><div class="card">';
   h+='<div class="kv"><span>Quando</span><b>'+a.date.split('-').reverse().join('/')+' às '+esc(a.time||'--:--')+'</b></div><div class="kv"><span>Serviço</span><b>'+esc(a.service)+'</b></div><div class="kv"><span>Valor</span><b>'+money(a.price)+'</b></div><div class="kv"><span>Situação</span><b>'+({agendado:'Agendado',concluido:'Concluído',cancelado:'Cancelado'}[a.status])+'</b></div>';
   if(a.notes)h+='<div class="kv"><span>Obs.</span><b>'+esc(a.notes)+'</b></div>';
-  h+='</div><div class="stack">';
+  h+='</div>';
+  if(a.status==='agendado'){var su=svcFor(a),ut=su?usesText(su.uses):'';if(ut)h+='<p class="note">📦 Ao concluir, vai sair do estoque: '+esc(ut)+'</p>'}
+  else if(a.status==='concluido'&&a.stockUsed&&a.stockUsed.length)h+='<p class="note">📦 Já debitado do estoque: '+esc(usesText(a.stockUsed))+'</p>';
+  h+='<div class="stack">';
   if(a.status==='agendado'){
     h+='<label>Forma de pagamento'+chipsHtml('f_m',METHODS,'Pix')+'</label><button class="btn" data-act="finish" data-id="'+id+'">✓ Concluir e receber '+money(a.price)+'</button><button class="btn sec" data-act="msg" data-id="'+a.clientId+'" data-aid="'+id+'" data-kind="lembrete">💬 Enviar lembrete no WhatsApp</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button><button class="btn sec" data-act="cancelAppt" data-id="'+id+'">Marcar como cancelado</button>';
   }else{
@@ -414,13 +560,14 @@ document.addEventListener('click',function(e){
     case 'editAppt':apptForm(id);break;
     case 'saveAppt':saveAppt(id);break;
     case 'finish':
-      var a=apptById(id),m=chipVal('f_m')||'Pix';a.status='concluido';
+      var a=apptById(id),m=chipVal('f_m')||'Pix';if(a.status!=='agendado')break;a.status='concluido';
       S.cash.push({id:uid(),type:'in',date:a.date,amount:+a.price||0,method:m,desc:cname(a.clientId)+' — '+a.service,apptId:a.id});
       var c=clientById(a.clientId);if(c&&c.status==='novo')c.status='ativo';
-      save();closeSheet();render();toast('Recebido no caixa ✓');break;
+      var lack=debitStock(a),hadUse=a.stockUsed.length>0;
+      save();closeSheet();render();toast(lack?'Recebido ✓ · faltou item no estoque':hadUse?'Recebido ✓ · estoque atualizado':'Recebido no caixa ✓');break;
     case 'cancelAppt':apptById(id).status='cancelado';save();closeSheet();render();break;
-    case 'reopen':apptById(id).status='agendado';unlinkCash(id);save();closeSheet();render();toast('Reaberto');break;
-    case 'delAppt':ask('Excluir este atendimento?',function(){unlinkCash(id);S.appts=S.appts.filter(function(x){return x.id!==id});save();closeSheet();render()});break;
+    case 'reopen':var ra=apptById(id);ra.status='agendado';refundStock(ra);unlinkCash(id);save();closeSheet();render();toast('Reaberto');break;
+    case 'delAppt':ask('Excluir este atendimento?',function(){var da=apptById(id);if(da)refundStock(da);unlinkCash(id);S.appts=S.appts.filter(function(x){return x.id!==id});save();closeSheet();render()});break;
     case 'client':clientDetail(id);break;
     case 'newClient':clientForm();break;
     case 'editClient':clientForm(id);break;
@@ -443,6 +590,19 @@ document.addEventListener('click',function(e){
     case 'editTpl':tplEdit(id);break;
     case 'tplDone':if(msgSt)msgSheet(msgSt.cid,msgSt.kind,msgSt.aid);else closeSheet();break;
     case 'tplReset':S.templates[id]=TPL_DEFAULT[id];save();tplEdit(id);toast('Texto padrão restaurado');break;
+    case 'newStock':stockForm();break;
+    case 'stockItem':stockDetail(id);break;
+    case 'editStock':stockForm(id);break;
+    case 'saveStock':saveStock(id);break;
+    case 'delStock':ask('Excluir este item do estoque?',function(){S.stock=S.stock.filter(function(x){return x.id!==id});S.services.forEach(function(sv){sv.uses=(sv.uses||[]).filter(function(u){return u.itemId!==id})});save();closeSheet();render()});break;
+    case 'stockMove':stockMove(id,el.getAttribute('data-kind'));break;
+    case 'saveMove':saveMove(id,el.getAttribute('data-kind'));break;
+    case 'svcUse':svcUseSheet(id);break;
+    case 'saveUse':saveUse(id);break;
+    case 'copyList':
+      var lt=shoppingText();
+      try{navigator.clipboard.writeText(lt).then(function(){toast('Lista copiada!')},function(){toast('Não consegui copiar')})}catch(er){toast('Não consegui copiar')}
+      break;
     case 'settings':settings();break;
     case 'addSvc':var w=document.createElement('div');w.innerHTML=svcRow({id:uid(),name:'',price:0});document.getElementById('svcs').appendChild(w.firstChild);break;
     case 'rmSvc':el.parentNode.remove();autoSaveSvcs();break;
@@ -454,7 +614,7 @@ document.addEventListener('click',function(e){
       break;
     case 'restore':
       try{var d=JSON.parse(val('restoreTxt'));if(!Array.isArray(d.clients)||!Array.isArray(d.appts)||!Array.isArray(d.cash)||!Array.isArray(d.services))throw 0;
-        ask('Substituir todos os dados atuais pelo backup?',function(){document.getElementById('sheetWrap').innerHTML='';S=d;ensureTpl();save();render();toast('Backup restaurado')})}
+        ask('Substituir todos os dados atuais pelo backup?',function(){document.getElementById('sheetWrap').innerHTML='';S=d;ensureTpl();ensureStock();save();render();toast('Backup restaurado')})}
       catch(er){toast('Backup inválido')}
       break;
   }
