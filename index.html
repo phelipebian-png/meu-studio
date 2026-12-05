@@ -206,7 +206,22 @@ function render(){
 function sheet(html){
   document.getElementById('sheetWrap').innerHTML='<div class="sheet-bg" id="bg"><div class="sheet">'+html+'</div></div>';
 }
-function closeSheet(){document.getElementById('sheetWrap').innerHTML=''}
+function collectSvcs(){
+  var box=document.getElementById('svcs'); if(!box)return false;
+  var out=[];
+  box.querySelectorAll('.svcrow').forEach(function(r){var n=r.querySelector('.sn').value.trim();if(n)out.push({id:r.getAttribute('data-sid'),name:n,price:+String(r.querySelector('.sp').value).replace(',','.')||0})});
+  S.services=out;save();return true;
+}
+function closeSheet(){collectSvcs();document.getElementById('sheetWrap').innerHTML=''}
+var svcTimer;
+function autoSaveSvcs(){
+  if(!collectSvcs())return;
+  var st=document.getElementById('svcStatus');if(st){st.textContent='✓ Salvo automaticamente';st.style.opacity=1}
+}
+document.addEventListener('input',function(e){if(e.target.closest&&e.target.closest('#svcs')){clearTimeout(svcTimer);svcTimer=setTimeout(autoSaveSvcs,300)}});
+document.addEventListener('change',function(e){if(e.target.closest&&e.target.closest('#svcs'))autoSaveSvcs()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)collectSvcs()});
+window.addEventListener('pagehide',function(){collectSvcs()});
 function ask(msg,yes){
   sheetCb=yes;
   sheet('<h3>'+esc(msg)+'</h3><div class="stack"><button class="btn bad" data-act="yes">Sim, confirmar</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>');
@@ -306,9 +321,9 @@ function cashForm(type,id){
   sheet(h);
 }
 function settings(){
-  var h='<h3>Configurações</h3><h2 style="margin-top:0">Meus serviços</h2><p class="note">Estes são exemplos. Edite nomes e preços como quiser.</p><div id="svcs">'+S.services.map(svcRow).join('')+'</div>';
+  var h='<h3>Configurações</h3><h2 style="margin-top:0">Meus serviços</h2><p class="note">Edite nomes e preços como quiser. Tudo é salvo automaticamente ao digitar.</p><div id="svcStatus" class="note" style="color:var(--ok,#2e7d32);font-weight:600;opacity:0;min-height:1.2em"></div><div id="svcs">'+S.services.map(svcRow).join('')+'</div>';
   h+='<div class="row" style="margin:8px 0 16px"><button class="btn sm sec" data-act="addSvc">+ Serviço</button><button class="btn sm" data-act="saveSvcs">Salvar serviços</button></div>';
-  h+='<h2>Backup dos dados</h2><p class="note">Seus dados ficam só neste aparelho. Copie o backup de vez em quando e guarde no WhatsApp ou Notas.'+(memoryOnly?' <b style="color:var(--warn)">Atenção: este navegador não está guardando dados agora.</b>':'')+'</p>';
+  h+='<h2>Backup dos dados</h2><p class="note">Seus dados ficam só neste aparelho (inclui seus serviços e valores). Abra sempre pelo ícone da tela de início, para não separar os dados. Copie o backup de vez em quando e guarde no WhatsApp ou Notas.'+(memoryOnly?' <b style="color:var(--warn)">Atenção: este navegador não está guardando dados agora.</b>':'')+'</p>';
   h+='<div class="stack"><button class="btn sec" data-act="backup">Copiar backup</button><label>Restaurar: cole o backup aqui<textarea id="restoreTxt" placeholder="Cole o texto do backup"></textarea></label><button class="btn sec" data-act="restore">Restaurar backup</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
   sheet(h);
 }
@@ -356,18 +371,16 @@ document.addEventListener('click',function(e){
     case 'delCash':ask('Excluir esta movimentação?',function(){S.cash=S.cash.filter(function(x){return x.id!==id});save();closeSheet();render()});break;
     case 'settings':settings();break;
     case 'addSvc':var w=document.createElement('div');w.innerHTML=svcRow({id:uid(),name:'',price:0});document.getElementById('svcs').appendChild(w.firstChild);break;
-    case 'rmSvc':el.parentNode.remove();break;
+    case 'rmSvc':el.parentNode.remove();autoSaveSvcs();break;
     case 'saveSvcs':
-      var rows=document.querySelectorAll('#svcs .svcrow'),out=[];
-      rows.forEach(function(r){var n=r.querySelector('.sn').value.trim();if(n)out.push({id:r.getAttribute('data-sid'),name:n,price:+r.querySelector('.sp').value||0})});
-      S.services=out;save();closeSheet();render();toast('Serviços salvos');break;
+      collectSvcs();closeSheet();render();toast('Serviços salvos');break;
     case 'backup':
       var txt=JSON.stringify(S);
       try{navigator.clipboard.writeText(txt).then(function(){toast('Backup copiado!')},function(){fallbackCopy(txt)})}catch(er){fallbackCopy(txt)}
       break;
     case 'restore':
-      try{var d=JSON.parse(val('restoreTxt'));if(!d.clients||!d.appts||!d.cash||!d.services)throw 0;
-        ask('Substituir todos os dados atuais pelo backup?',function(){S=d;save();closeSheet();render();toast('Backup restaurado')})}
+      try{var d=JSON.parse(val('restoreTxt'));if(!Array.isArray(d.clients)||!Array.isArray(d.appts)||!Array.isArray(d.cash)||!Array.isArray(d.services))throw 0;
+        ask('Substituir todos os dados atuais pelo backup?',function(){document.getElementById('sheetWrap').innerHTML='';S=d;save();render();toast('Backup restaurado')})}
       catch(er){toast('Backup inválido')}
       break;
   }
@@ -376,7 +389,7 @@ function fallbackCopy(txt){
   var ta=document.getElementById('restoreTxt');if(ta){ta.value=txt;ta.focus();ta.select();toast('Texto no campo abaixo: selecione e copie')}
 }
 
-load();render();
+load();render();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')}catch(e){}
 })();
 </script>
