@@ -74,6 +74,11 @@ label{display:block;color:var(--mut);font-size:13px;margin-bottom:12px}
 .note{font-size:12px;color:var(--mut);margin:6px 2px}
 a{color:var(--acc)}
 .search{margin-bottom:10px}
+.item .hit{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;color:var(--txt);font:inherit;text-align:left}
+.wa{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid #1f5a37;background:#12301f;font-size:19px;padding:0}
+.item.bd-today{border-color:var(--acc);background:linear-gradient(135deg,rgba(232,121,169,.22),rgba(167,139,250,.18))}
+.bd-today small{color:var(--acc);font-weight:700}
+a.btn{display:block;text-align:center;text-decoration:none;color:#fff}
 .svcrow{display:grid;grid-template-columns:1fr 90px 40px;gap:8px;margin-bottom:8px}
 .svcrow input{margin:0}
 .svcrow button{background:#3a1d1d;color:var(--bad);border:1px solid #5a2222;border-radius:12px}
@@ -104,6 +109,16 @@ function longDate(s){return parse(s).toLocaleDateString('pt-BR',{weekday:'long',
 function monthKey(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)}
 function monthLabel(d){return MONTHS[d.getMonth()]+' de '+d.getFullYear()}
 
+var TPL_LABELS={aniversario:'🎂 Aniversário',lembrete:'🕒 Lembrete do horário',regras:'📋 Regras do studio'};
+var TPL_DEFAULT={
+ aniversario:'Oi, {nome}! 🎂💅\nFeliz aniversário! Que seu dia seja lindo e cheio de alegria. Obrigada por fazer parte do meu studio. Um beijo enorme! 💖',
+ lembrete:'Oi, {nome}! 💅 Passando para confirmar seu horário:\n📅 {dia}, {data}, às {hora}\n💄 {servico}\nPosso confirmar? Responda SIM, por favor. 💖',
+ regras:'Oi, {nome}! 💖 Algumas combinações do studio:\n• Tolerância de atraso: 15 minutos. Depois disso, o horário pode precisar ser remarcado.\n• Cancelamentos e remarcações: avise com pelo menos 24 horas de antecedência.\n• Venha com as unhas limpas e sem esmalte, se possível.\nObrigada por entender! 🌸'
+};
+function ensureTpl(){
+  if(!S.templates||typeof S.templates!=='object')S.templates={};
+  Object.keys(TPL_DEFAULT).forEach(function(k){if(typeof S.templates[k]!=='string')S.templates[k]=TPL_DEFAULT[k]});
+}
 function seed(){
   return {v:1,clients:[],appts:[],cash:[],
     services:[{id:uid(),name:'Manicure',price:40},{id:uid(),name:'Pedicure',price:45},{id:uid(),name:'Mão e pé',price:80},{id:uid(),name:'Alongamento (gel/fibra)',price:180},{id:uid(),name:'Manutenção de alongamento',price:120},{id:uid(),name:'Esmaltação em gel',price:70},{id:uid(),name:'Remoção',price:30},{id:uid(),name:'Nail art (por unha)',price:5}]};
@@ -111,6 +126,7 @@ function seed(){
 function load(){
   try{var raw=localStorage.getItem(KEY); if(raw){S=JSON.parse(raw)}}catch(e){memoryOnly=true}
   if(!S||!S.clients){S=seed()}
+  ensureTpl();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memoryOnly=true}}
 
@@ -125,7 +141,8 @@ function toast(t){var el=document.getElementById('toast');el.textContent=t;el.cl
 function apptItem(a){
   var cls=a.status==='cancelado'?' dim':'';
   var tag=a.status==='concluido'?'<span class="badge ok">Concluído</span>':a.status==='cancelado'?'<span class="badge bad">Cancelado</span>':'';
-  return '<button class="item'+cls+'" data-act="appt" data-id="'+a.id+'"><div class="t">'+esc(a.time||'--:--')+'</div><div class="m"><b>'+esc(cname(a.clientId))+'</b><small>'+esc(a.service||'Atendimento')+'</small></div><div class="r">'+money(a.price)+'<br>'+tag+'</div></button>';
+  var wa=a.status==='agendado'&&clientById(a.clientId)?'<button class="wa" data-act="msg" data-id="'+a.clientId+'" data-aid="'+a.id+'" data-kind="lembrete" aria-label="Enviar mensagem">💬</button>':'';
+  return '<div class="item'+cls+'"><button class="hit" data-act="appt" data-id="'+a.id+'"><div class="t">'+esc(a.time||'--:--')+'</div><div class="m"><b>'+esc(cname(a.clientId))+'</b><small>'+esc(a.service||'Atendimento')+'</small></div><div class="r">'+money(a.price)+'<br>'+tag+'</div></button>'+wa+'</div>';
 }
 function vHoje(){
   var t=iso(new Date()), list=apptsOn(t), valid=list.filter(function(a){return a.status!=='cancelado'});
@@ -137,7 +154,13 @@ function vHoje(){
   h+='<h2>Agenda de hoje</h2>';
   h+=list.length?list.map(apptItem).join(''):'<div class="empty">Nada marcado para hoje.<br>Toque no + para agendar.</div>';
   var bd=birthdays(7);
-  if(bd.length){h+='<h2>Aniversários (próximos 7 dias)</h2>'+bd.map(function(b){return '<button class="item" data-act="client" data-id="'+b.c.id+'"><div class="t">🎂</div><div class="m"><b>'+esc(b.c.name)+'</b><small>'+(b.days===0?'É hoje!':b.days===1?'Amanhã':'Em '+b.days+' dias')+'</small></div></button>'}).join('')}
+  if(bd.length){
+    var bh='<h2>🎂 Aniversariantes (próximos 7 dias)</h2>'+bd.map(function(b){
+      var p=b.c.birthday.split('-'), when=b.days===0?'🎉 É hoje!':b.days===1?'Amanhã':'Em '+b.days+' dias';
+      return '<div class="item'+(b.days===0?' bd-today':'')+'"><button class="hit" data-act="client" data-id="'+b.c.id+'"><div class="t">🎂</div><div class="m"><b>'+esc(b.c.name)+'</b><small>'+when+' · '+p[2]+'/'+p[1]+'</small></div></button><button class="wa" data-act="msg" data-id="'+b.c.id+'" data-kind="aniversario" aria-label="Enviar parabéns">💬</button></div>';
+    }).join('');
+    h=bd[0].days===0?h.replace('<h2>Agenda de hoje</h2>',bh+'<h2>Agenda de hoje</h2>'):h+bh;
+  }
   return h+'<button class="fab" data-act="newAppt" data-id="'+t+'">+</button>';
 }
 function birthdays(span){
@@ -220,6 +243,11 @@ function autoSaveSvcs(){
 }
 document.addEventListener('input',function(e){if(e.target.closest&&e.target.closest('#svcs')){clearTimeout(svcTimer);svcTimer=setTimeout(autoSaveSvcs,300)}});
 document.addEventListener('change',function(e){if(e.target.closest&&e.target.closest('#svcs'))autoSaveSvcs()});
+document.addEventListener('input',function(e){
+  var t=e.target, k=t.getAttribute&&t.getAttribute('data-tpl');
+  if(k&&TPL_DEFAULT[k]!=null){S.templates[k]=t.value;save();var st=document.getElementById('svcStatus');if(st&&t.id==='tplTxt'){st.textContent='✓ Salvo automaticamente';st.style.opacity=1}}
+  if(t.id==='msgTxt'&&msgSt){var c=clientById(msgSt.cid),g=document.getElementById('waGo');if(c&&g)g.setAttribute('href',waHref(c,t.value))}
+});
 document.addEventListener('visibilitychange',function(){if(document.hidden)collectSvcs()});
 window.addEventListener('pagehide',function(){collectSvcs()});
 function ask(msg,yes){
@@ -267,7 +295,7 @@ function apptDetail(id){
   if(a.notes)h+='<div class="kv"><span>Obs.</span><b>'+esc(a.notes)+'</b></div>';
   h+='</div><div class="stack">';
   if(a.status==='agendado'){
-    h+='<label>Forma de pagamento'+chipsHtml('f_m',METHODS,'Pix')+'</label><button class="btn" data-act="finish" data-id="'+id+'">✓ Concluir e receber '+money(a.price)+'</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button><button class="btn sec" data-act="cancelAppt" data-id="'+id+'">Marcar como cancelado</button>';
+    h+='<label>Forma de pagamento'+chipsHtml('f_m',METHODS,'Pix')+'</label><button class="btn" data-act="finish" data-id="'+id+'">✓ Concluir e receber '+money(a.price)+'</button><button class="btn sec" data-act="msg" data-id="'+a.clientId+'" data-aid="'+id+'" data-kind="lembrete">💬 Enviar lembrete no WhatsApp</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button><button class="btn sec" data-act="cancelAppt" data-id="'+id+'">Marcar como cancelado</button>';
   }else{
     h+='<button class="btn sec" data-act="reopen" data-id="'+id+'">Reabrir (volta para agendado)</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button>';
   }
@@ -299,16 +327,52 @@ function clientDetail(id){
   var c=clientById(id); if(!c)return; var st=STATUS[c.status]||STATUS.ativo;
   var hist=S.appts.filter(function(a){return a.clientId===id}).sort(function(a,b){return (b.date+b.time).localeCompare(a.date+a.time)});
   var spent=hist.filter(function(a){return a.status==='concluido'}).reduce(function(s,a){return s+(+a.price||0)},0);
-  var digits=(c.phone||'').replace(/\D/g,''); if(digits&&digits.length<=11)digits='55'+digits;
   var h='<h3>'+esc(c.name)+' <span class="badge '+st[1]+'">'+st[0]+'</span></h3><div class="card">';
   h+='<div class="kv"><span>Telefone</span><b>'+esc(c.phone||'—')+'</b></div>';
   h+='<div class="kv"><span>Aniversário</span><b>'+(c.birthday?c.birthday.split('-').reverse().slice(0,2).join('/'):'—')+'</b></div>';
   h+='<div class="kv"><span>Total gasto</span><b>'+money(spent)+'</b></div>';
   if(c.notes)h+='<div class="kv"><span>Obs.</span><b>'+esc(c.notes)+'</b></div>';
   h+='</div><div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="newAppt" data-id="'+iso(new Date())+'" data-cid="'+id+'">Agendar</button><button class="btn sm sec" data-act="editClient" data-id="'+id+'">Editar</button></div>';
-  if(digits)h+='<p class="note"><a href="https://wa.me/'+digits+'" target="_blank" rel="noopener">Abrir conversa no WhatsApp</a></p>';
+  h+='<div class="stack"><button class="btn" data-act="msg" data-id="'+id+'" data-kind="'+(nextAppt(id)?'lembrete':'aniversario')+'">💬 Mensagens prontas (WhatsApp)</button></div>';
   h+='<h2>Histórico</h2>'+(hist.length?hist.map(function(a){return '<div class="kv"><span>'+a.date.split('-').reverse().join('/')+' · '+esc(a.service)+'</span><b>'+money(a.price)+' '+({agendado:'🕒',concluido:'✅',cancelado:'✖️'}[a.status])+'</b></div>'}).join(''):'<div class="empty">Sem histórico ainda.</div>');
   h+='<div class="stack" style="margin-top:12px"><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
+  sheet(h);
+}
+function waDigits(p){
+  var d=(p||'').replace(/\D/g,'').replace(/^0+/,'');
+  if(d.length===10||d.length===11)d='55'+d;
+  return d;
+}
+function nextAppt(cid){
+  var t=iso(new Date());
+  return S.appts.filter(function(a){return a.clientId===cid&&a.status==='agendado'&&a.date>=t}).sort(function(a,b){return (a.date+(a.time||'')).localeCompare(b.date+(b.time||''))})[0];
+}
+function fillTpl(tpl,c,a){
+  var v={nome:(c.name||'').trim().split(/\s+/)[0]};
+  if(a){var d=parse(a.date);v.dia=d.toLocaleDateString('pt-BR',{weekday:'long'});v.data=a.date.split('-').reverse().slice(0,2).join('/');v.hora=a.time||'';v.servico=a.service||'';v.valor=money(a.price)}
+  else{v.dia='[dia]';v.data='[data]';v.hora='[hora]';v.servico='[serviço]';v.valor='[valor]'}
+  return tpl.replace(/\{(\w+)\}/g,function(m,k){return v[k]!=null?v[k]:m});
+}
+var msgSt=null;
+function waHref(c,text){var d=waDigits(c.phone);return 'https://wa.me/'+d+'?text='+encodeURIComponent(text)}
+function msgSheet(cid,kind,aid){
+  var c=clientById(cid); if(!c)return;
+  var a=aid?apptById(aid):null; if(!a&&kind==='lembrete')a=nextAppt(cid);
+  if(kind!=='lembrete'&&kind!=='aniversario'&&kind!=='regras')kind='aniversario';
+  msgSt={cid:cid,kind:kind,aid:a?a.id:''};
+  var text=fillTpl(S.templates[kind],c,a), has=waDigits(c.phone);
+  var h='<h3>Mensagem para '+esc(c.name)+'</h3><div class="chips" style="margin:0 0 12px">'+Object.keys(TPL_LABELS).map(function(k){return '<button type="button" class="chip'+(k===kind?' on':'')+'" data-act="msgKind" data-id="'+k+'">'+TPL_LABELS[k]+'</button>'}).join('')+'</div>';
+  if(!has)h+='<p class="note" style="color:var(--warn)">Esta cliente não tem telefone cadastrado. O WhatsApp vai abrir para você escolher o contato.</p>';
+  if(kind==='lembrete')h+=a?'<p class="note">Horário usado: '+a.date.split('-').reverse().join('/')+' às '+esc(a.time||'--:--')+' · '+esc(a.service)+'</p>':'<p class="note" style="color:var(--warn)">Esta cliente não tem horário agendado. Preencha os trechos entre [colchetes] antes de enviar.</p>';
+  h+='<label>Mensagem (pode ajustar só desta vez)<textarea id="msgTxt" style="min-height:190px">'+esc(text)+'</textarea></label>';
+  h+='<div class="stack"><a class="btn" id="waGo" href="'+esc(waHref(c,text))+'" target="_blank" rel="noopener">💬 '+(has?'Abrir no WhatsApp':'Escolher contato no WhatsApp')+'</a><button class="btn sec" data-act="copyMsg">Copiar mensagem</button><button class="btn sec" data-act="editTpl" data-id="'+kind+'">✏️ Editar este modelo (salva para sempre)</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
+  sheet(h);
+}
+function tplHelp(){return 'Use {nome}, {dia}, {data}, {hora}, {servico} e {valor}. O app troca pelos dados da cliente e do horário.'}
+function tplEdit(kind){
+  var h='<h3>Modelo: '+TPL_LABELS[kind]+'</h3><p class="note">'+tplHelp()+'</p><div id="svcStatus" class="note" style="color:var(--ok);font-weight:600;opacity:0;min-height:1.2em"></div>';
+  h+='<label>Texto do modelo<textarea id="tplTxt" data-tpl="'+kind+'" style="min-height:220px">'+esc(S.templates[kind])+'</textarea></label>';
+  h+='<div class="stack"><button class="btn" data-act="tplDone">Pronto</button><button class="btn sec" data-act="tplReset" data-id="'+kind+'">Voltar ao texto padrão</button></div>';
   sheet(h);
 }
 function cashForm(type,id){
@@ -323,6 +387,7 @@ function cashForm(type,id){
 function settings(){
   var h='<h3>Configurações</h3><h2 style="margin-top:0">Meus serviços</h2><p class="note">Edite nomes e preços como quiser. Tudo é salvo automaticamente ao digitar.</p><div id="svcStatus" class="note" style="color:var(--ok,#2e7d32);font-weight:600;opacity:0;min-height:1.2em"></div><div id="svcs">'+S.services.map(svcRow).join('')+'</div>';
   h+='<div class="row" style="margin:8px 0 16px"><button class="btn sm sec" data-act="addSvc">+ Serviço</button><button class="btn sm" data-act="saveSvcs">Salvar serviços</button></div>';
+  h+='<h2>Mensagens prontas</h2><p class="note">'+tplHelp()+' Tudo é salvo automaticamente ao digitar.</p>'+Object.keys(TPL_LABELS).map(function(k){return '<label>'+TPL_LABELS[k]+'<textarea data-tpl="'+k+'" style="min-height:130px">'+esc(S.templates[k])+'</textarea></label>'}).join('');
   h+='<h2>Backup dos dados</h2><p class="note">Seus dados ficam só neste aparelho (inclui seus serviços e valores). Abra sempre pelo ícone da tela de início, para não separar os dados. Copie o backup de vez em quando e guarde no WhatsApp ou Notas.'+(memoryOnly?' <b style="color:var(--warn)">Atenção: este navegador não está guardando dados agora.</b>':'')+'</p>';
   h+='<div class="stack"><button class="btn sec" data-act="backup">Copiar backup</button><label>Restaurar: cole o backup aqui<textarea id="restoreTxt" placeholder="Cole o texto do backup"></textarea></label><button class="btn sec" data-act="restore">Restaurar backup</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
   sheet(h);
@@ -369,6 +434,15 @@ document.addEventListener('click',function(e){
       e2.type=el.getAttribute('data-type');e2.amount=v;e2.date=val('m_date')||iso(new Date());e2.method=chipVal('m_met');e2.desc=val('m_desc').trim();
       if(!id)S.cash.push(e2);cashMonth=firstOfMonth(parse(e2.date));save();closeSheet();render();toast('Salvo');break;
     case 'delCash':ask('Excluir esta movimentação?',function(){S.cash=S.cash.filter(function(x){return x.id!==id});save();closeSheet();render()});break;
+    case 'msg':msgSheet(id,el.getAttribute('data-kind'),el.getAttribute('data-aid'));break;
+    case 'msgKind':msgSheet(msgSt.cid,id,id==='lembrete'?msgSt.aid:'');break;
+    case 'copyMsg':
+      var mt=document.getElementById('msgTxt').value;
+      try{navigator.clipboard.writeText(mt).then(function(){toast('Mensagem copiada!')},function(){var ta=document.getElementById('msgTxt');ta.focus();ta.select();toast('Selecione e copie o texto')})}catch(er){var ta2=document.getElementById('msgTxt');ta2.focus();ta2.select();toast('Selecione e copie o texto')}
+      break;
+    case 'editTpl':tplEdit(id);break;
+    case 'tplDone':if(msgSt)msgSheet(msgSt.cid,msgSt.kind,msgSt.aid);else closeSheet();break;
+    case 'tplReset':S.templates[id]=TPL_DEFAULT[id];save();tplEdit(id);toast('Texto padrão restaurado');break;
     case 'settings':settings();break;
     case 'addSvc':var w=document.createElement('div');w.innerHTML=svcRow({id:uid(),name:'',price:0});document.getElementById('svcs').appendChild(w.firstChild);break;
     case 'rmSvc':el.parentNode.remove();autoSaveSvcs();break;
@@ -380,7 +454,7 @@ document.addEventListener('click',function(e){
       break;
     case 'restore':
       try{var d=JSON.parse(val('restoreTxt'));if(!Array.isArray(d.clients)||!Array.isArray(d.appts)||!Array.isArray(d.cash)||!Array.isArray(d.services))throw 0;
-        ask('Substituir todos os dados atuais pelo backup?',function(){document.getElementById('sheetWrap').innerHTML='';S=d;save();render();toast('Backup restaurado')})}
+        ask('Substituir todos os dados atuais pelo backup?',function(){document.getElementById('sheetWrap').innerHTML='';S=d;ensureTpl();save();render();toast('Backup restaurado')})}
       catch(er){toast('Backup inválido')}
       break;
   }
