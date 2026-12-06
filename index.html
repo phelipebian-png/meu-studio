@@ -79,9 +79,25 @@ a{color:var(--acc)}
 .item.bd-today{border-color:var(--acc);background:linear-gradient(135deg,rgba(232,121,169,.22),rgba(167,139,250,.18))}
 .bd-today small{color:var(--acc);font-weight:700}
 a.btn{display:block;text-align:center;text-decoration:none;color:#fff}
-.svcrow{display:grid;grid-template-columns:1fr 90px 40px;gap:8px;margin-bottom:8px}
-.svcrow input{margin:0}
-.svcrow button{background:#3a1d1d;color:var(--bad);border:1px solid #5a2222;border-radius:12px}
+.svcrow{display:grid;grid-template-columns:1fr 1fr 54px 44px;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line);align-items:end}
+.svcrow .sn{grid-column:1/-1;margin:0}
+.svcrow label{margin:0;font-size:12px}
+.svcrow input{margin:3px 0 0}
+.svcrow input[type=color]{padding:2px;height:46px}
+.svcrow button{height:46px;background:#3a1d1d;color:var(--bad);border:1px solid #5a2222;border-radius:12px}
+.item.cb{border-left:6px solid var(--sc)}
+.allergy{background:#3a1d1d;border:1px solid #7a2a2a;color:#ffd0d0;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}
+.warnbox{background:#2a2412;border:1px solid #7a5f14;color:var(--warn);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}
+.card.next{border-left:6px solid var(--acc2);width:100%;text-align:left;color:var(--txt);font:inherit;display:block}
+.card.next.hot{border-color:var(--warn);background:linear-gradient(135deg,rgba(251,191,36,.18),rgba(232,121,169,.14))}
+.card.next small{color:var(--mut)}
+.loy{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.loy i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:inline-block}
+.loy i.on{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent}
+#alertBar{position:fixed;left:0;right:0;top:0;z-index:50;display:flex;justify-content:center;padding:calc(env(safe-area-inset-top) + 8px) 12px 0;pointer-events:none}
+#alertBar button{pointer-events:auto;max-width:496px;width:100%;text-align:left;border:0;border-radius:14px;padding:12px 14px;background:var(--warn);color:#2a1f00;font:inherit;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#alertBar small{display:block;font-weight:500;margin-top:2px}
+</style>
 .alert{background:#2a2412;border-color:#7a5f14}
 .alert>b{color:var(--warn);font-size:16px}
 .alert .item{background:#1f1b0e;border-color:#5a4513;margin-bottom:6px}
@@ -96,6 +112,7 @@ nav button span{position:relative}
 <div id="app"><header id="top"></header><main id="main"></main></div>
 <nav><div class="in" id="tabs"></div></nav>
 <div id="sheetWrap"></div>
+<div id="alertBar"></div>
 <div id="toast"></div>
 <script>
 (function(){
@@ -103,7 +120,7 @@ nav button span{position:relative}
 var KEY='meustudio.v1';
 var S=null, view='hoje', calMonth=firstOfMonth(new Date()), selDay=iso(new Date()), cashMonth=firstOfMonth(new Date()), search='', sheetCb=null, memoryOnly=false;
 var MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-var METHODS=['Pix','Dinheiro','Cartão','Outro'];
+var METHODS=['Pix','Dinheiro','Crédito','Débito','Outro'];
 var STATUS={novo:['Novo','novo'],ativo:['Ativo','ok'],vip:['VIP','vip'],inativo:['Inativo','']};
 
 function pad(n){return String(n).padStart(2,'0')}
@@ -132,6 +149,14 @@ function ensureStock(){
   if(!Array.isArray(S.stockLog))S.stockLog=[];
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
 }
+var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
+var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
+function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
+function ensureSet(){
+  var d={workStart:'08:00',workEnd:'21:00',loyaltyN:10,loyaltyPrize:'Desconto de 50% no atendimento',remind:30,feeCredit:0,feeDebit:0};
+  if(!S.settings||typeof S.settings!=='object')S.settings={};
+  Object.keys(d).forEach(function(k){if(S.settings[k]==null||S.settings[k]==='')S.settings[k]=d[k]});
+}
 function seed(){
   return {v:1,clients:[],appts:[],cash:[],stock:[],stockLog:[],
     services:[{id:uid(),name:'Manicure',price:40},{id:uid(),name:'Pedicure',price:45},{id:uid(),name:'Mão e pé',price:80},{id:uid(),name:'Alongamento (gel/fibra)',price:180},{id:uid(),name:'Manutenção de alongamento',price:120},{id:uid(),name:'Esmaltação em gel',price:70},{id:uid(),name:'Remoção',price:30},{id:uid(),name:'Nail art (por unha)',price:5}]};
@@ -139,7 +164,7 @@ function seed(){
 function load(){
   try{var raw=localStorage.getItem(KEY); if(raw){S=JSON.parse(raw)}}catch(e){memoryOnly=true}
   if(!S||!S.clients){S=seed()}
-  ensureTpl();ensureStock();
+  ensureTpl();ensureStock();ensureSvc();ensureSet();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memoryOnly=true}}
 
@@ -149,6 +174,74 @@ function apptsOn(d){return S.appts.filter(function(a){return a.date===d}).sort(f
 function cname(id){var c=clientById(id);return c?c.name:'(cliente removido)'}
 
 function toast(t){var el=document.getElementById('toast');el.textContent=t;el.className='show';setTimeout(function(){el.className=''},1800)}
+
+/* ---------- horários, alergia, fidelidade, taxas, avisos ---------- */
+function tmin(t){var p=(t||'').split(':');return p.length<2||p[0]===''?null:(+p[0])*60+(+p[1])}
+function hhmm(m){m=Math.max(0,Math.min(1439,m));return pad(Math.floor(m/60))+':'+pad(m%60)}
+function apptDur(a){if(+a.dur>0)return +a.dur;var sv=svcFor(a);return sv&&+sv.dur>0?+sv.dur:60}
+function endOf(a){var st=tmin(a.time);return st==null?'':hhmm(st+apptDur(a))}
+function rangeTxt(a){return a.time?a.time+'–'+endOf(a):'--:--'}
+function conflicts(date,time,dur,exceptId){
+  var st=tmin(time); if(st==null)return [];
+  return S.appts.filter(function(o){
+    if(o.id===exceptId||o.date!==date||o.status==='cancelado'||!o.time)return false;
+    var os=tmin(o.time),oe=os+apptDur(o); return st<oe&&os<st+dur;
+  });
+}
+function nowMin(){var d=new Date();return d.getHours()*60+d.getMinutes()}
+function allergyOf(cid){var c=clientById(cid);return c&&c.an&&c.an.allergy&&c.an.allergy.trim()?c.an.allergy.trim():''}
+function alertBox(al){return '<div class="allergy">⚠️ <b>Atenção, alergia:</b> '+esc(al)+'</div>'}
+function freeSlots(d){
+  var ws=tmin(S.settings.workStart),we=tmin(S.settings.workEnd); if(ws==null||we==null||we<=ws)return [];
+  var cur=ws; if(d===iso(new Date()))cur=Math.max(ws,Math.ceil(nowMin()/15)*15);
+  var busy=S.appts.filter(function(a){return a.date===d&&a.status!=='cancelado'&&a.time}).map(function(a){return [tmin(a.time),tmin(a.time)+apptDur(a)]}).sort(function(x,y){return x[0]-y[0]}), out=[];
+  busy.forEach(function(b){if(cur<we&&Math.min(b[0],we)-cur>=30)out.push([cur,Math.min(b[0],we)]);cur=Math.max(cur,b[1])});
+  if(we-cur>=30)out.push([cur,we]);
+  return out;
+}
+function slotsText(d){return freeSlots(d).map(function(x){return hhmm(x[0])+' às '+hhmm(x[1])}).join(' · ')}
+function doneCount(cid){return S.appts.filter(function(a){return a.clientId===cid&&a.status==='concluido'}).length}
+function loy(c){var n=Math.max(2,+S.settings.loyaltyN||10),d=doneCount(c.id);return {n:n,d:d,prog:d%n,avail:Math.max(0,Math.floor(d/n)-(+c.loyaltyUsed||0))}}
+function loyCard(c){
+  var l=loy(c),dots='';for(var i=0;i<l.n;i++)dots+='<i class="'+(i<l.prog?'on':'')+'"></i>';
+  var h='<div class="card"><b>🎁 Cartão fidelidade</b><div class="loy">'+dots+'</div><div class="note" style="margin:0">'+l.prog+' de '+l.n+' atendimentos · prêmio: '+esc(S.settings.loyaltyPrize)+'</div>';
+  if(l.avail>0)h+='<div class="badge vip" style="display:inline-block;margin-top:8px">🎉 '+l.avail+' prêmio'+(l.avail>1?'s':'')+' disponível'+(l.avail>1?'is':'')+'</div><button class="btn sm" style="margin-top:8px" data-act="redeem" data-id="'+c.id+'">Resgatar prêmio</button>';
+  return h+'</div>';
+}
+function feePct(method){return method==='Crédito'?(+S.settings.feeCredit||0):method==='Débito'?(+S.settings.feeDebit||0):0}
+function calcFee(method,amount){return Math.round((+amount||0)*feePct(method))/100}
+function nextCardHtml(){
+  var t=iso(new Date()),n=nowMin();
+  var list=apptsOn(t).filter(function(a){return a.status==='agendado'&&a.time&&tmin(a.time)+apptDur(a)>n}); if(!list.length)return '';
+  var a=list[0],diff=tmin(a.time)-n,rem=+S.settings.remind||30,now=diff<=0,soon=diff>0&&diff<=rem,al=allergyOf(a.clientId);
+  var when=now?'Em andamento agora':diff<60?'Começa em '+diff+' min':'Hoje às '+a.time;
+  return '<button class="card next'+(now||soon?' hot':'')+'" data-act="appt" data-id="'+a.id+'"><b>'+(now||soon?'⏰ ':'📍 ')+'Próximo atendimento: '+esc(when)+'</b><div style="margin-top:4px">'+esc(cname(a.clientId))+' · '+esc(a.service||'')+'</div><small>'+esc(rangeTxt(a))+'</small>'+(al?'<div class="allergy" style="margin:8px 0 0">⚠️ Alergia: '+esc(al)+'</div>':'')+'</button>';
+}
+function notify(title,body){
+  var bar=document.getElementById('alertBar');
+  if(bar)bar.innerHTML='<button data-act="dismissAlert">⏰ '+esc(title)+'<small>'+esc(body)+'</small></button>';
+  try{if('Notification' in window&&Notification.permission==='granted'){
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(function(r){r.showNotification(title,{body:body,icon:'icon-192.png',tag:title})}).catch(function(){try{new Notification(title,{body:body})}catch(e){}})}
+    else new Notification(title,{body:body});
+  }}catch(e){}
+}
+function tick(){
+  var box=document.getElementById('nextBox'); if(box)box.innerHTML=nextCardHtml();
+  var t=iso(new Date()),n=nowMin(),rem=+S.settings.remind||30,fired=false;
+  S.appts.forEach(function(a){
+    if(a.date!==t||a.status!=='agendado'||!a.time||a.alerted)return;
+    var d=tmin(a.time)-n;
+    if(d<=rem&&d>-15){a.alerted=true;fired=true;var al=allergyOf(a.clientId);notify(cname(a.clientId)+' às '+a.time,(a.service||'Atendimento')+(d>0?' · começa em '+d+' min':' · agora')+(al?' · ⚠️ Alergia: '+al:''))}
+  });
+  if(fired)save();
+}
+function icsFor(a){
+  var st=tmin(a.time)||0;
+  function dt(m){return a.date.replace(/-/g,'')+'T'+pad(Math.floor(m/60))+pad(m%60)+'00'}
+  function e(x){return String(x).replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n')}
+  var now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Meu Studio//PT','BEGIN:VEVENT','UID:'+a.id+'@meustudio','DTSTAMP:'+now,'DTSTART:'+dt(st),'DTEND:'+dt(Math.min(st+apptDur(a),1439)),'SUMMARY:'+e('💅 '+cname(a.clientId)+' - '+(a.service||'Atendimento')),'DESCRIPTION:'+e(a.notes||''),'BEGIN:VALARM','TRIGGER:-PT'+(+S.settings.remind||30)+'M','ACTION:DISPLAY','DESCRIPTION:Atendimento em breve','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+}
 
 /* ---------- estoque ---------- */
 var UNITS=['g','ml','un','kg','L'];
@@ -294,10 +387,10 @@ function shoppingText(){
 
 /* ---------- views ---------- */
 function apptItem(a){
-  var cls=a.status==='cancelado'?' dim':'';
+  var cls=a.status==='cancelado'?' dim':'', sv=svcFor(a), col=sv?sv.color:'#9a98aa', al=allergyOf(a.clientId);
   var tag=a.status==='concluido'?'<span class="badge ok">Concluído</span>':a.status==='cancelado'?'<span class="badge bad">Cancelado</span>':'';
   var wa=a.status==='agendado'&&clientById(a.clientId)?'<button class="wa" data-act="msg" data-id="'+a.clientId+'" data-aid="'+a.id+'" data-kind="lembrete" aria-label="Enviar mensagem">💬</button>':'';
-  return '<div class="item'+cls+'"><button class="hit" data-act="appt" data-id="'+a.id+'"><div class="t">'+esc(a.time||'--:--')+'</div><div class="m"><b>'+esc(cname(a.clientId))+'</b><small>'+esc(a.service||'Atendimento')+'</small></div><div class="r">'+money(a.price)+'<br>'+tag+'</div></button>'+wa+'</div>';
+  return '<div class="item cb'+cls+'" style="--sc:'+col+'"><button class="hit" data-act="appt" data-id="'+a.id+'"><div class="t">'+esc(a.time||'--:--')+'<small style="display:block;font-weight:400;color:var(--mut);font-size:11px">até '+esc(endOf(a)||'--:--')+'</small></div><div class="m"><b>'+esc(cname(a.clientId))+'</b><small>'+esc(a.service||'Atendimento')+' · '+apptDur(a)+' min'+(al?' · <span style="color:var(--bad)">⚠️ alergia</span>':'')+'</small></div><div class="r">'+money(a.price)+'<br>'+tag+'</div></button>'+wa+'</div>';
 }
 function vHoje(){
   var t=iso(new Date()), list=apptsOn(t), valid=list.filter(function(a){return a.status!=='cancelado'});
@@ -306,6 +399,7 @@ function vHoje(){
   var left=list.filter(function(a){return a.status==='agendado'}).length;
   var h='<div class="card hero"><small>Hoje</small><div class="big">'+valid.length+' atendimento'+(valid.length===1?'':'s')+'</div><small>Previsto '+money(expected)+' · Recebido '+money(received)+'</small></div>';
   h+='<div class="row"><div class="stat"><span>Faltam</span><b>'+left+'</b></div><div class="stat"><span>Clientes</span><b>'+S.clients.length+'</b></div></div>';
+  h+='<div id="nextBox">'+nextCardHtml()+'</div>';
   h+=lowCard(false);
   h+='<h2>Agenda de hoje</h2>';
   h+=list.length?list.map(apptItem).join(''):'<div class="empty">Nada marcado para hoje.<br>Toque no + para agendar.</div>';
@@ -338,6 +432,8 @@ function vAgenda(){
     h+='<button data-act="day" data-id="'+k+'" class="'+(k===today?'tod ':'')+(k===selDay?'sel':'')+'">'+d+(has?'<i></i>':'')+'</button>';
   }
   h+='</div><h2>'+longDate(selDay)+'</h2>';
+  var fs=slotsText(selDay);
+  h+='<div class="card" style="padding:10px 12px"><div class="note" style="margin:0 0 6px">🟢 Horários livres ('+esc(S.settings.workStart)+' às '+esc(S.settings.workEnd)+')</div><div style="font-size:14px">'+(fs?esc(fs):'Nenhum horário livre.')+'</div>'+(fs?'<button class="btn sm sec" style="margin-top:8px" data-act="copyFree" data-id="'+selDay+'">Copiar horários livres</button>':'')+'</div>';
   var list=apptsOn(selDay);
   h+=list.length?list.map(apptItem).join(''):'<div class="empty">Sem atendimentos neste dia.</div>';
   return h+'<button class="fab" data-act="newAppt" data-id="'+selDay+'">+</button>';
@@ -348,7 +444,7 @@ function vClientes(){
   var h='<input class="search" id="q" type="search" placeholder="Buscar cliente…" value="'+esc(search)+'">';
   h+=list.length?list.map(function(c){
     var st=STATUS[c.status]||STATUS.ativo, visits=S.appts.filter(function(a){return a.clientId===c.id&&a.status==='concluido'}).length;
-    return '<button class="item" data-act="client" data-id="'+c.id+'"><div class="m"><b>'+esc(c.name)+'</b><small>'+esc(c.phone||'sem telefone')+' · '+visits+' atendimento'+(visits===1?'':'s')+'</small></div><span class="badge '+st[1]+'">'+st[0]+'</span></button>';
+    return '<button class="item" data-act="client" data-id="'+c.id+'"><div class="m"><b>'+esc(c.name)+'</b><small>'+esc(c.phone||'sem telefone')+' · '+visits+' atendimento'+(visits===1?'':'s')+'</small></div>'+(loy(c).avail?'<span class="badge vip">🎁</span>':'')+(allergyOf(c.id)?'<span class="badge bad">⚠️ Alergia</span>':'')+'<span class="badge '+st[1]+'">'+st[0]+'</span></button>';
   }).join(''):'<div class="empty">'+(S.clients.length?'Ninguém encontrado.':'Nenhuma cliente cadastrada ainda.<br>Toque no + para começar.')+'</div>';
   return h+'<button class="fab" data-act="newClient">+</button>';
 }
@@ -357,17 +453,19 @@ function vCaixa(){
   var ins=inMonth.filter(function(c){return c.type==='in'}), outs=inMonth.filter(function(c){return c.type==='out'});
   var tin=ins.reduce(function(s,c){return s+c.amount},0), tout=outs.reduce(function(s,c){return s+c.amount},0);
   var done=S.appts.filter(function(a){return a.status==='concluido'&&a.date.indexOf(key)===0}).length;
+  var tfee=ins.reduce(function(s,c){return s+(+c.fee||0)},0);
   var h='<div class="mnav"><button data-act="cashPrev">‹</button><b>'+monthLabel(cashMonth)+'</b><button data-act="cashNext">›</button></div>';
   h+='<div class="card hero"><small>Total do mês (entradas)</small><div class="big">'+money(tin)+'</div><small>Saídas '+money(tout)+' · Saldo '+money(tin-tout)+'</small></div>';
   var mat=S.appts.filter(function(a){return a.status==='concluido'&&a.date.indexOf(key)===0}).reduce(function(c,a){return c+(+a.matCost||0)},0);
   h+='<div class="row"><div class="stat"><span>Atendimentos</span><b>'+done+'</b></div><div class="stat"><span>Ticket médio</span><b>'+money(done?tin/done:0)+'</b></div></div>';
-  h+='<div class="row" style="margin-top:10px"><div class="stat"><span>Material gasto</span><b style="color:var(--warn)">'+money(mat)+'</b></div><div class="stat"><span>Entradas − material</span><b>'+money(tin-mat)+'</b></div></div>';
+  h+='<div class="row" style="margin-top:10px"><div class="stat"><span>Material gasto</span><b style="color:var(--warn)">'+money(mat)+'</b></div><div class="stat"><span>Taxas de cartão</span><b style="color:var(--bad)">'+money(tfee)+'</b></div></div>';
+  h+='<div class="row" style="margin-top:10px"><div class="stat"><span>Líquido recebido (− taxas)</span><b>'+money(tin-tfee)+'</b></div><div class="stat"><span>Sobra (− taxas − material)</span><b style="color:var(--ok)">'+money(tin-tfee-mat)+'</b></div></div>';
   h+='<h2>Por forma de pagamento</h2><div class="card">';
-  METHODS.forEach(function(mt){var v=ins.filter(function(c){return c.method===mt}).reduce(function(s,c){return s+c.amount},0);h+='<div class="kv"><span>'+(mt==='Pix'?'Pix':mt)+'</span><b>'+money(v)+'</b></div>'});
+  METHODS.concat(ins.some(function(c){return c.method==='Cartão'})?['Cartão']:[]).forEach(function(mt){var li=ins.filter(function(c){return c.method===mt}),v=li.reduce(function(s,c){return s+c.amount},0),f=li.reduce(function(s,c){return s+(+c.fee||0)},0);h+='<div class="kv"><span>'+mt+(f?' <small>(taxa '+money(f)+')</small>':'')+'</span><b>'+money(v)+(f?' <small style="color:var(--mut)">→ '+money(v-f)+'</small>':'')+'</b></div>'});
   h+='</div><div class="row"><button class="btn sm" data-act="newCash" data-id="in">+ Entrada</button><button class="btn sm sec" data-act="newCash" data-id="out">− Saída</button></div><h2>Movimentações</h2>';
   h+=inMonth.length?inMonth.map(function(c){
     var d=c.date.slice(8)+'/'+c.date.slice(5,7);
-    return '<button class="item" data-act="cash" data-id="'+c.id+'"><div class="t" style="color:var(--mut)">'+d+'</div><div class="m"><b>'+esc(c.desc||(c.type==='in'?'Entrada':'Saída'))+'</b><small>'+esc(c.method||'')+'</small></div><div class="r" style="color:'+(c.type==='in'?'var(--ok)':'var(--bad)')+'">'+(c.type==='in'?'+':'−')+money(c.amount)+'</div></button>';
+    return '<button class="item" data-act="cash" data-id="'+c.id+'"><div class="t" style="color:var(--mut)">'+d+'</div><div class="m"><b>'+esc(c.desc||(c.type==='in'?'Entrada':'Saída'))+'</b><small>'+esc(c.method||'')+(c.fee?' · taxa '+money(c.fee)+' · líquido '+money(c.amount-c.fee):'')+'</small></div><div class="r" style="color:'+(c.type==='in'?'var(--ok)':'var(--bad)')+'">'+(c.type==='in'?'+':'−')+money(c.amount)+'</div></button>';
   }).join(''):'<div class="empty">Sem movimentações neste mês.</div>';
   return h;
 }
@@ -390,7 +488,7 @@ function sheet(html){
 function collectSvcs(){
   var box=document.getElementById('svcs'); if(!box)return false;
   var out=[];
-  box.querySelectorAll('.svcrow').forEach(function(r){var n=r.querySelector('.sn').value.trim();if(n){var sid=r.getAttribute('data-sid'),old=S.services.filter(function(x){return x.id===sid})[0];out.push({id:sid,name:n,price:+String(r.querySelector('.sp').value).replace(',','.')||0,uses:old&&old.uses?old.uses:[]})}});
+  box.querySelectorAll('.svcrow').forEach(function(r){var n=r.querySelector('.sn').value.trim();if(n){var sid=r.getAttribute('data-sid'),old=S.services.filter(function(x){return x.id===sid})[0];out.push({id:sid,name:n,price:+String(r.querySelector('.sp').value).replace(',','.')||0,dur:Math.max(5,parseInt(r.querySelector('.sd').value,10)||60),color:r.querySelector('.sc').value||'#e879a9',uses:old&&old.uses?old.uses:[]})}});
   S.services=out;save();return true;
 }
 function closeSheet(){collectSvcs();document.getElementById('sheetWrap').innerHTML=''}
@@ -406,7 +504,16 @@ document.addEventListener('input',function(e){
   if(k&&TPL_DEFAULT[k]!=null){S.templates[k]=t.value;save();var st=document.getElementById('svcStatus');if(st&&t.id==='tplTxt'){st.textContent='✓ Salvo automaticamente';st.style.opacity=1}}
   if(t.id==='msgTxt'&&msgSt){var c=clientById(msgSt.cid),g=document.getElementById('waGo');if(c&&g)g.setAttribute('href',waHref(c,t.value))}
 });
-document.addEventListener('visibilitychange',function(){if(document.hidden)collectSvcs()});
+document.addEventListener('input',function(e){
+  var k=e.target.getAttribute&&e.target.getAttribute('data-set'); if(!k)return;
+  var v=e.target.value;
+  if(k==='loyaltyN'||k==='remind'){v=parseInt(v,10);if(!(v>0))return}
+  else if(k==='feeCredit'||k==='feeDebit'){v=Math.max(0,Math.min(100,num(v)))}
+  else if(v===''&&k!=='loyaltyPrize')return;
+  S.settings[k]=v;save();
+  var st=document.getElementById('setStatus');if(st){st.textContent='✓ Salvo automaticamente';st.style.opacity=1}
+});
+document.addEventListener('visibilitychange',function(){if(document.hidden)collectSvcs();else tick()});
 window.addEventListener('pagehide',function(){collectSvcs()});
 function ask(msg,yes){
   sheetCb=yes;
@@ -419,44 +526,66 @@ function chipVal(id){var e=document.querySelector('#'+id+' .chip.on');return e?e
 function apptForm(id,date){
   var a=id?apptById(id):null;
   var cs=S.clients.slice().sort(function(x,y){return x.name.localeCompare(y.name,'pt-BR')});
+  ackKey='';
   var h='<h3>'+(a?'Editar atendimento':'Novo atendimento')+'</h3>';
   h+='<label>Cliente<select id="f_client"><option value="">— escolher —</option>'+cs.map(function(c){return '<option value="'+c.id+'"'+(a&&a.clientId===c.id?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select></label>';
   h+='<label>…ou nova cliente (só o nome)<input id="f_new" placeholder="Nome da nova cliente"></label>';
   h+='<div class="row"><label>Data<input id="f_date" type="date" value="'+(a?a.date:date)+'"></label><label>Hora<input id="f_time" type="time" value="'+(a?a.time:'09:00')+'"></label></div>';
-  h+='<label>Serviço<select id="f_svc">'+S.services.map(function(s){return '<option value="'+s.id+'" data-p="'+s.price+'"'+(a&&a.service===s.name?' selected':'')+'>'+esc(s.name)+' — '+money(s.price)+'</option>'}).join('')+'<option value="__o"'+(a&&!S.services.some(function(s){return s.name===a.service})?' selected':'')+'>Outro…</option></select></label>';
+  h+='<label>Serviço<select id="f_svc">'+S.services.map(function(s){return '<option value="'+s.id+'" data-p="'+s.price+'" data-d="'+s.dur+'"'+(a&&a.service===s.name?' selected':'')+'>'+esc(s.name)+' — '+money(s.price)+'</option>'}).join('')+'<option value="__o"'+(a&&!S.services.some(function(s){return s.name===a.service})?' selected':'')+'>Outro…</option></select></label>';
   h+='<label id="f_oWrap" style="display:none">Nome do serviço<input id="f_other" value="'+esc(a?a.service:'')+'"></label>';
+  h+='<label>Duração (minutos)<input id="f_dur" type="number" inputmode="numeric" min="5" step="5" value="'+(a?apptDur(a):(S.services[0]?S.services[0].dur:60))+'"></label><div id="f_warn"></div>';
   h+='<label>Valor (R$)<input id="f_price" type="number" inputmode="decimal" step="0.01" value="'+(a?a.price:(S.services[0]?S.services[0].price:0))+'"></label>';
   h+='<label>Observações<textarea id="f_notes">'+esc(a?a.notes:'')+'</textarea></label>';
   h+='<div class="stack"><button class="btn" data-act="saveAppt" data-id="'+(id||'')+'">Salvar</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>';
   sheet(h);
   var sel=document.getElementById('f_svc');
   function sync(){document.getElementById('f_oWrap').style.display=sel.value==='__o'?'block':'none'}
-  sel.addEventListener('change',function(){var o=sel.options[sel.selectedIndex];if(o.getAttribute('data-p')!=null)document.getElementById('f_price').value=o.getAttribute('data-p');sync()});
-  sync();
+  sel.addEventListener('change',function(){var o=sel.options[sel.selectedIndex];if(o.getAttribute('data-p')!=null)document.getElementById('f_price').value=o.getAttribute('data-p');if(o.getAttribute('data-d')!=null)document.getElementById('f_dur').value=o.getAttribute('data-d');sync();apptWarn(id)});
+  ['f_client','f_date','f_time','f_dur'].forEach(function(k){var el=document.getElementById(k);el.addEventListener('input',function(){apptWarn(id)});el.addEventListener('change',function(){apptWarn(id)})});
+  sync();apptWarn(id);
+}
+var ackKey='';
+function apptIssues(id){
+  var d=val('f_date'),t=val('f_time'),du=Math.max(5,parseInt(val('f_dur'),10)||60),out=[];
+  var cf=conflicts(d,t,du,id||'');
+  if(cf.length)out.push({bad:1,t:'⛔ Conflito de horário com: '+cf.map(function(o){return cname(o.clientId)+' ('+rangeTxt(o)+')'}).join(', ')});
+  var st=tmin(t),ws=tmin(S.settings.workStart),we=tmin(S.settings.workEnd);
+  if(st!=null&&ws!=null&&we!=null&&(st<ws||st+du>we))out.push({t:'🕗 Fora do seu horário de trabalho ('+S.settings.workStart+' às '+S.settings.workEnd+')'});
+  return out;
+}
+function apptWarn(id){
+  var el=document.getElementById('f_warn'); if(!el)return;
+  var al=allergyOf(val('f_client')), h=al?alertBox(al):'';
+  apptIssues(id).forEach(function(x){h+='<div class="'+(x.bad?'allergy':'warnbox')+'">'+esc(x.t)+'</div>'});
+  el.innerHTML=h;
 }
 function saveAppt(id){
   var cid=val('f_client'), nn=val('f_new').trim();
-  if(!cid&&nn){var c={id:uid(),name:nn,phone:'',birthday:'',status:'novo',notes:''};S.clients.push(c);cid=c.id}
-  if(!cid){toast('Escolha ou digite a cliente');return}
+  if(!cid&&!nn){toast('Escolha ou digite a cliente');return}
   if(!val('f_date')){toast('Informe a data');return}
+  var iss=apptIssues(id), key=val('f_date')+val('f_time')+val('f_dur')+val('f_client');
+  if(iss.length&&ackKey!==key){ackKey=key;toast('Atenção ao aviso em vermelho/amarelo. Toque em Salvar de novo para confirmar');return}
+  if(!cid){var c={id:uid(),name:nn,phone:'',birthday:'',status:'novo',notes:''};S.clients.push(c);cid=c.id}
   var sv=val('f_svc'), name=sv==='__o'?(val('f_other').trim()||'Atendimento'):(S.services.filter(function(s){return s.id===sv})[0]||{name:'Atendimento'}).name;
   var a=id?apptById(id):{id:uid(),status:'agendado'};
-  a.clientId=cid;a.date=val('f_date');a.time=val('f_time');a.service=name;a.price=+val('f_price')||0;a.notes=val('f_notes');
+  a.clientId=cid;a.date=val('f_date');a.time=val('f_time');a.service=name;a.price=+val('f_price')||0;a.notes=val('f_notes');a.dur=Math.max(5,parseInt(val('f_dur'),10)||60);a.alerted=false;
   if(!id)S.appts.push(a);
   if(a.date){selDay=a.date;calMonth=firstOfMonth(parse(a.date))}
   save();closeSheet();render();toast('Atendimento salvo');
 }
 function apptDetail(id){
   var a=apptById(id); if(!a)return;
-  var h='<h3>'+esc(cname(a.clientId))+'</h3><div class="card">';
-  h+='<div class="kv"><span>Quando</span><b>'+a.date.split('-').reverse().join('/')+' às '+esc(a.time||'--:--')+'</b></div><div class="kv"><span>Serviço</span><b>'+esc(a.service)+'</b></div><div class="kv"><span>Valor</span><b>'+money(a.price)+'</b></div><div class="kv"><span>Situação</span><b>'+({agendado:'Agendado',concluido:'Concluído',cancelado:'Cancelado'}[a.status])+'</b></div>';
+  var al=allergyOf(a.clientId), cl=clientById(a.clientId);
+  var h='<h3>'+esc(cname(a.clientId))+'</h3>'+(al?alertBox(al):'')+'<div class="card">';
+  h+='<div class="kv"><span>Quando</span><b>'+a.date.split('-').reverse().join('/')+', '+esc(rangeTxt(a))+' ('+apptDur(a)+' min)</b></div><div class="kv"><span>Serviço</span><b>'+esc(a.service)+'</b></div><div class="kv"><span>Valor</span><b>'+money(a.price)+'</b></div><div class="kv"><span>Situação</span><b>'+({agendado:'Agendado',concluido:'Concluído',cancelado:'Cancelado'}[a.status])+'</b></div>';
   if(a.notes)h+='<div class="kv"><span>Obs.</span><b>'+esc(a.notes)+'</b></div>';
   h+='</div>';
+  if(cl){var ly=loy(cl);h+='<p class="note">🎁 Fidelidade: '+ly.prog+' de '+ly.n+(ly.avail?' · <b style="color:var(--acc)">tem prêmio para resgatar: '+esc(S.settings.loyaltyPrize)+'</b>':'')+'</p>'}
   if(a.status==='agendado'){var su=svcFor(a),ut=su?usesText(su.uses):'';if(ut)h+='<p class="note">📦 Ao concluir, vai sair do estoque: '+esc(ut)+'</p>'}
   else if(a.status==='concluido'&&a.stockUsed&&a.stockUsed.length)h+='<p class="note">📦 Já debitado do estoque: '+esc(usesText(a.stockUsed))+' · custo do material '+money(a.matCost)+'</p>';
   h+='<div class="stack">';
   if(a.status==='agendado'){
-    h+='<label>Forma de pagamento'+chipsHtml('f_m',METHODS,'Pix')+'</label><button class="btn" data-act="finish" data-id="'+id+'">✓ Concluir e receber '+money(a.price)+'</button><button class="btn sec" data-act="msg" data-id="'+a.clientId+'" data-aid="'+id+'" data-kind="lembrete">💬 Enviar lembrete no WhatsApp</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button><button class="btn sec" data-act="cancelAppt" data-id="'+id+'">Marcar como cancelado</button>';
+    h+='<label>Forma de pagamento'+chipsHtml('f_m',METHODS,'Pix')+'</label><button class="btn" data-act="finish" data-id="'+id+'">✓ Concluir e receber '+money(a.price)+'</button><button class="btn sec" data-act="msg" data-id="'+a.clientId+'" data-aid="'+id+'" data-kind="lembrete">💬 Enviar lembrete no WhatsApp</button><button class="btn sec" data-act="ics" data-id="'+id+'">📆 Adicionar ao Calendário do iPhone (com alarme)</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button><button class="btn sec" data-act="cancelAppt" data-id="'+id+'">Marcar como cancelado</button>';
   }else{
     h+='<button class="btn sec" data-act="reopen" data-id="'+id+'">Reabrir (volta para agendado)</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button>';
   }
@@ -472,6 +601,12 @@ function clientForm(id){
   h+='<label>Telefone / WhatsApp<input id="c_phone" type="tel" inputmode="tel" value="'+esc(c?c.phone:'')+'" placeholder="(11) 99999-9999"></label>';
   h+='<label>Aniversário<input id="c_bd" type="date" value="'+esc(c?c.birthday:'')+'"></label>';
   h+='<label>Situação'+chipsHtml('c_st',['novo','ativo','vip','inativo'].map(function(k){return STATUS[k][0]}),c?STATUS[c.status||'ativo'][0]:'Novo')+'</label>';
+  var an=(c&&c.an)||{};
+  h+='<h2>Ficha de anamnese</h2>';
+  h+='<label>⚠️ Alergias ou sensibilidades (aparece como alerta ao agendar)<textarea id="c_al" placeholder="Ex.: alergia a acrilato, látex…">'+esc(an.allergy||'')+'</textarea></label>';
+  h+='<label>O que a cliente usa / prefere<textarea id="c_uses" placeholder="Ex.: gel, fibra, esmalte nude…">'+esc(an.uses||'')+'</textarea></label>';
+  h+='<label>Tamanho / formato das unhas<input id="c_size" value="'+esc(an.size||'')+'" placeholder="Ex.: curta, quadrada"></label>';
+  h+='<label>Saúde (gestante, diabetes, fungo, medicação…)<textarea id="c_health">'+esc(an.health||'')+'</textarea></label>';
   h+='<label>Observações<textarea id="c_notes">'+esc(c?c.notes:'')+'</textarea></label>';
   h+='<div class="stack"><button class="btn" data-act="saveClient" data-id="'+(id||'')+'">Salvar</button>'+(c?'<button class="btn bad" data-act="delClient" data-id="'+id+'">Excluir cliente</button>':'')+'<button class="btn sec" data-act="closeSheet">Cancelar</button></div>';
   sheet(h);
@@ -480,6 +615,7 @@ function saveClient(id){
   var name=val('c_name').trim(); if(!name){toast('Digite o nome');return}
   var label=chipVal('c_st'), key='ativo'; Object.keys(STATUS).forEach(function(k){if(STATUS[k][0]===label)key=k});
   var c=id?clientById(id):{id:uid()};
+  c.an={allergy:val('c_al').trim(),uses:val('c_uses').trim(),size:val('c_size').trim(),health:val('c_health').trim()};
   c.name=name;c.phone=val('c_phone').trim();c.birthday=val('c_bd');c.status=key;c.notes=val('c_notes');
   if(!id)S.clients.push(c);
   save();closeSheet();render();toast('Cliente salva');
@@ -488,10 +624,12 @@ function clientDetail(id){
   var c=clientById(id); if(!c)return; var st=STATUS[c.status]||STATUS.ativo;
   var hist=S.appts.filter(function(a){return a.clientId===id}).sort(function(a,b){return (b.date+b.time).localeCompare(a.date+a.time)});
   var spent=hist.filter(function(a){return a.status==='concluido'}).reduce(function(s,a){return s+(+a.price||0)},0);
-  var h='<h3>'+esc(c.name)+' <span class="badge '+st[1]+'">'+st[0]+'</span></h3><div class="card">';
+  var h='<h3>'+esc(c.name)+' <span class="badge '+st[1]+'">'+st[0]+'</span></h3>'+(allergyOf(id)?alertBox(allergyOf(id)):'')+loyCard(c)+'<div class="card">';
   h+='<div class="kv"><span>Telefone</span><b>'+esc(c.phone||'—')+'</b></div>';
   h+='<div class="kv"><span>Aniversário</span><b>'+(c.birthday?c.birthday.split('-').reverse().slice(0,2).join('/'):'—')+'</b></div>';
   h+='<div class="kv"><span>Total gasto</span><b>'+money(spent)+'</b></div>';
+  var an=c.an||{}, anr=[['Alergias',an.allergy],['Usa / prefere',an.uses],['Unhas',an.size],['Saúde',an.health]].filter(function(x){return x[1]});
+  h+=anr.length?anr.map(function(x){return '<div class="kv"><span>'+x[0]+'</span><b style="text-align:right;max-width:65%">'+esc(x[1])+'</b></div>'}).join(''):'<div class="kv"><span>Anamnese</span><b>vazia — toque em Editar</b></div>';
   if(c.notes)h+='<div class="kv"><span>Obs.</span><b>'+esc(c.notes)+'</b></div>';
   h+='</div><div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="newAppt" data-id="'+iso(new Date())+'" data-cid="'+id+'">Agendar</button><button class="btn sm sec" data-act="editClient" data-id="'+id+'">Editar</button></div>';
   h+='<div class="stack"><button class="btn" data-act="msg" data-id="'+id+'" data-kind="'+(nextAppt(id)?'lembrete':'aniversario')+'">💬 Mensagens prontas (WhatsApp)</button></div>';
@@ -546,14 +684,20 @@ function cashForm(type,id){
   sheet(h);
 }
 function settings(){
-  var h='<h3>Configurações</h3><h2 style="margin-top:0">Meus serviços</h2><p class="note">Edite nomes e preços como quiser. Tudo é salvo automaticamente ao digitar.</p><div id="svcStatus" class="note" style="color:var(--ok,#2e7d32);font-weight:600;opacity:0;min-height:1.2em"></div><div id="svcs">'+S.services.map(svcRow).join('')+'</div>';
+  var h='<h3>Configurações</h3><h2 style="margin-top:0">Meus serviços</h2><p class="note">Edite nome, preço, duração média (em minutos) e cor de cada serviço. Tudo é salvo automaticamente ao digitar.</p><div id="svcStatus" class="note" style="color:var(--ok,#2e7d32);font-weight:600;opacity:0;min-height:1.2em"></div><div id="svcs">'+S.services.map(svcRow).join('')+'</div>';
   h+='<div class="row" style="margin:8px 0 16px"><button class="btn sm sec" data-act="addSvc">+ Serviço</button><button class="btn sm" data-act="saveSvcs">Salvar serviços</button></div>';
+  var st=S.settings, notif=('Notification' in window)?(Notification.permission==='granted'?'✓ Avisos ativados':Notification.permission==='denied'?'Avisos bloqueados nas configurações do aparelho':'Avisos ainda não ativados'):'Este aparelho não permite avisos';
+  h+='<div id="setStatus" class="note" style="color:var(--ok);font-weight:600;opacity:0;min-height:1.2em"></div>';
+  h+='<h2>Horário de trabalho</h2><div class="row"><label>Começo<input type="time" data-set="workStart" value="'+esc(st.workStart)+'"></label><label>Fim<input type="time" data-set="workEnd" value="'+esc(st.workEnd)+'"></label></div><p class="note">Usado para mostrar horários livres na agenda e avisar quando um atendimento ficar fora do expediente.</p>';
+  h+='<h2>Taxas da maquininha</h2><div class="row"><label>Crédito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeCredit" value="'+st.feeCredit+'"></label><label>Débito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeDebit" value="'+st.feeDebit+'"></label></div><p class="note">Ao concluir um atendimento pago no crédito ou no débito, o app calcula a taxa e mostra o líquido no Caixa. Mudar o percentual vale só para os próximos pagamentos.</p>';
+  h+='<h2>Cartão fidelidade</h2><label>A cada quantos atendimentos ganha o prêmio<input type="number" inputmode="numeric" data-set="loyaltyN" value="'+st.loyaltyN+'"></label><label>Prêmio<input data-set="loyaltyPrize" value="'+esc(st.loyaltyPrize)+'"></label>';
+  h+='<h2>Avisos de horário</h2><label>Avisar quantos minutos antes<input type="number" inputmode="numeric" data-set="remind" value="'+st.remind+'"></label><div class="stack"><button class="btn sec" data-act="notifOn">🔔 Ativar avisos no aparelho</button></div><p class="note" id="notifSt">'+notif+'</p><p class="note">Importante: sem servidor, o aviso só aparece com o app aberto (ou na tela de início do iPhone recém-aberto). Para ser avisada com o app fechado, use o botão “Adicionar ao Calendário do iPhone” dentro do atendimento: o Calendário toca o alarme sozinho.</p>';
   h+='<h2>Mensagens prontas</h2><p class="note">'+tplHelp()+' Tudo é salvo automaticamente ao digitar.</p>'+Object.keys(TPL_LABELS).map(function(k){return '<label>'+TPL_LABELS[k]+'<textarea data-tpl="'+k+'" style="min-height:130px">'+esc(S.templates[k])+'</textarea></label>'}).join('');
   h+='<h2>Backup dos dados</h2><p class="note">Seus dados ficam só neste aparelho (inclui seus serviços e valores). Abra sempre pelo ícone da tela de início, para não separar os dados. Copie o backup de vez em quando e guarde no WhatsApp ou Notas.'+(memoryOnly?' <b style="color:var(--warn)">Atenção: este navegador não está guardando dados agora.</b>':'')+'</p>';
   h+='<div class="stack"><button class="btn sec" data-act="backup">Copiar backup</button><label>Restaurar: cole o backup aqui<textarea id="restoreTxt" placeholder="Cole o texto do backup"></textarea></label><button class="btn sec" data-act="restore">Restaurar backup</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
   sheet(h);
 }
-function svcRow(s){return '<div class="svcrow" data-sid="'+s.id+'"><input class="sn" value="'+esc(s.name)+'" placeholder="Nome"><input class="sp" type="number" inputmode="decimal" step="0.01" value="'+s.price+'"><button data-act="rmSvc">✕</button></div>'}
+function svcRow(s){return '<div class="svcrow" data-sid="'+s.id+'"><input class="sn" value="'+esc(s.name)+'" placeholder="Nome"><label>Preço (R$)<input class="sp" type="number" inputmode="decimal" step="0.01" value="'+s.price+'"></label><label>Duração (min)<input class="sd" type="number" inputmode="numeric" step="5" value="'+(s.dur||60)+'"></label><label>Cor<input class="sc" type="color" value="'+(s.color||'#e879a9')+'"></label><button data-act="rmSvc">✕</button></div>'}
 
 /* ---------- events ---------- */
 document.addEventListener('click',function(e){
@@ -570,16 +714,16 @@ document.addEventListener('click',function(e){
     case 'cashPrev':cashMonth=new Date(cashMonth.getFullYear(),cashMonth.getMonth()-1,1);render();break;
     case 'cashNext':cashMonth=new Date(cashMonth.getFullYear(),cashMonth.getMonth()+1,1);render();break;
     case 'day':selDay=id;render();break;
-    case 'newAppt':apptForm(null,id);var cid=el.getAttribute('data-cid');if(cid)document.getElementById('f_client').value=cid;break;
+    case 'newAppt':apptForm(null,id);var cid=el.getAttribute('data-cid');if(cid){document.getElementById('f_client').value=cid;apptWarn(null)}break;
     case 'appt':apptDetail(id);break;
     case 'editAppt':apptForm(id);break;
     case 'saveAppt':saveAppt(id);break;
     case 'finish':
       var a=apptById(id),m=chipVal('f_m')||'Pix';if(a.status!=='agendado')break;a.status='concluido';
-      S.cash.push({id:uid(),type:'in',date:a.date,amount:+a.price||0,method:m,desc:cname(a.clientId)+' — '+a.service,apptId:a.id});
+      S.cash.push({id:uid(),type:'in',date:a.date,amount:+a.price||0,method:m,fee:calcFee(m,+a.price||0),desc:cname(a.clientId)+' — '+a.service,apptId:a.id});
       var c=clientById(a.clientId);if(c&&c.status==='novo')c.status='ativo';
-      var lack=debitStock(a),hadUse=a.stockUsed.length>0;
-      save();closeSheet();render();toast(lack?'Recebido ✓ · faltou item no estoque':hadUse?'Recebido ✓ · estoque atualizado':'Recebido no caixa ✓');break;
+      var lack=debitStock(a),hadUse=a.stockUsed.length>0, lc=c?loy(c):null, gift=lc&&lc.d>0&&lc.prog===0;
+      save();closeSheet();render();toast(gift?'🎁 Cartão fidelidade completo! Prêmio disponível':lack?'Recebido ✓ · faltou item no estoque':hadUse?'Recebido ✓ · estoque atualizado':'Recebido no caixa ✓');break;
     case 'cancelAppt':apptById(id).status='cancelado';save();closeSheet();render();break;
     case 'reopen':var ra=apptById(id);ra.status='agendado';refundStock(ra);unlinkCash(id);save();closeSheet();render();toast('Reaberto');break;
     case 'delAppt':ask('Excluir este atendimento?',function(){var da=apptById(id);if(da)refundStock(da);unlinkCash(id);S.appts=S.appts.filter(function(x){return x.id!==id});save();closeSheet();render()});break;
@@ -590,10 +734,24 @@ document.addEventListener('click',function(e){
     case 'delClient':ask('Excluir esta cliente? Os atendimentos dela continuam na agenda.',function(){S.clients=S.clients.filter(function(x){return x.id!==id});save();closeSheet();render()});break;
     case 'newCash':cashForm(id);break;
     case 'cash':cashForm(null,id);break;
+    case 'dismissAlert':document.getElementById('alertBar').innerHTML='';break;
+    case 'notifOn':
+      if(!('Notification' in window)){toast('Este aparelho não permite avisos aqui');break}
+      Notification.requestPermission().then(function(pm){var ns=document.getElementById('notifSt');if(ns)ns.textContent=pm==='granted'?'✓ Avisos ativados':'Avisos não permitidos';toast(pm==='granted'?'Avisos ativados ✓':'Avisos não permitidos')});
+      break;
+    case 'ics':
+      var ia=apptById(id);if(!ia)break;
+      try{var bl=new Blob([icsFor(ia)],{type:'text/calendar'}),ul=URL.createObjectURL(bl),aa=document.createElement('a');aa.href=ul;aa.download='atendimento.ics';document.body.appendChild(aa);aa.click();aa.remove();toast('Abra o arquivo para adicionar ao Calendário')}catch(er){toast('Não consegui gerar o arquivo')}
+      break;
+    case 'redeem':var rc=clientById(id);if(rc){rc.loyaltyUsed=(+rc.loyaltyUsed||0)+1;save();clientDetail(id);toast('Prêmio resgatado 🎁')}break;
+    case 'copyFree':
+      var ft='Horários livres em '+longDate(id)+':\n'+freeSlots(id).map(function(x){return '• '+hhmm(x[0])+' às '+hhmm(x[1])}).join('\n');
+      try{navigator.clipboard.writeText(ft).then(function(){toast('Horários copiados!')},function(){toast('Não consegui copiar')})}catch(er){toast('Não consegui copiar')}
+      break;
     case 'saveCash':
       var v=+val('m_val');if(!(v>0)){toast('Informe o valor');break}
       var e2=id?S.cash.filter(function(x){return x.id===id})[0]:{id:uid()};
-      e2.type=el.getAttribute('data-type');e2.amount=v;e2.date=val('m_date')||iso(new Date());e2.method=chipVal('m_met');e2.desc=val('m_desc').trim();
+      e2.type=el.getAttribute('data-type');e2.amount=v;e2.date=val('m_date')||iso(new Date());e2.method=chipVal('m_met');e2.desc=val('m_desc').trim();e2.fee=e2.type==='in'?calcFee(e2.method,e2.amount):0;
       if(!id)S.cash.push(e2);cashMonth=firstOfMonth(parse(e2.date));save();closeSheet();render();toast('Salvo');break;
     case 'delCash':ask('Excluir esta movimentação?',function(){S.cash=S.cash.filter(function(x){return x.id!==id});save();closeSheet();render()});break;
     case 'msg':msgSheet(id,el.getAttribute('data-kind'),el.getAttribute('data-aid'));break;
@@ -619,7 +777,7 @@ document.addEventListener('click',function(e){
       try{navigator.clipboard.writeText(lt).then(function(){toast('Lista copiada!')},function(){toast('Não consegui copiar')})}catch(er){toast('Não consegui copiar')}
       break;
     case 'settings':settings();break;
-    case 'addSvc':var w=document.createElement('div');w.innerHTML=svcRow({id:uid(),name:'',price:0});document.getElementById('svcs').appendChild(w.firstChild);break;
+    case 'addSvc':var w=document.createElement('div');w.innerHTML=svcRow({id:uid(),name:'',price:0,dur:60,color:PALETTE[document.querySelectorAll('.svcrow').length%PALETTE.length]});document.getElementById('svcs').appendChild(w.firstChild);break;
     case 'rmSvc':el.parentNode.remove();autoSaveSvcs();break;
     case 'saveSvcs':
       collectSvcs();closeSheet();render();toast('Serviços salvos');break;
@@ -629,7 +787,7 @@ document.addEventListener('click',function(e){
       break;
     case 'restore':
       try{var d=JSON.parse(val('restoreTxt'));if(!Array.isArray(d.clients)||!Array.isArray(d.appts)||!Array.isArray(d.cash)||!Array.isArray(d.services))throw 0;
-        ask('Substituir todos os dados atuais pelo backup?',function(){document.getElementById('sheetWrap').innerHTML='';S=d;ensureTpl();ensureStock();save();render();toast('Backup restaurado')})}
+        ask('Substituir todos os dados atuais pelo backup?',function(){document.getElementById('sheetWrap').innerHTML='';S=d;ensureTpl();ensureStock();ensureSvc();ensureSet();save();render();toast('Backup restaurado')})}
       catch(er){toast('Backup inválido')}
       break;
   }
@@ -638,7 +796,7 @@ function fallbackCopy(txt){
   var ta=document.getElementById('restoreTxt');if(ta){ta.value=txt;ta.focus();ta.select();toast('Texto no campo abaixo: selecione e copie')}
 }
 
-load();render();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+load();render();tick();setInterval(tick,30000);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')}catch(e){}
 })();
 </script>
