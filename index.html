@@ -114,6 +114,7 @@ nav button span{position:relative}
 <div id="sheetWrap"></div>
 <div id="alertBar"></div>
 <div id="toast"></div>
+<script src="agendar/core.js"></script>
 <script>
 (function(){
 'use strict';
@@ -153,7 +154,7 @@ var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f8717
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
 function ensureSet(){
-  var d={workStart:'08:00',workEnd:'21:00',loyaltyN:10,loyaltyPrize:'Desconto de 50% no atendimento',remind:30,feeCredit:0,feeDebit:0};
+  var d={workStart:'08:00',workEnd:'21:00',loyaltyN:10,loyaltyPrize:'Desconto de 50% no atendimento',remind:30,feeCredit:0,feeDebit:0,studioName:'',waNum:'',workDays:[1,2,3,4,5,6]};
   if(!S.settings||typeof S.settings!=='object')S.settings={};
   Object.keys(d).forEach(function(k){if(S.settings[k]==null||S.settings[k]==='')S.settings[k]=d[k]});
 }
@@ -431,7 +432,7 @@ function vAgenda(){
     var k=y+'-'+pad(m+1)+'-'+pad(d), has=S.appts.some(function(a){return a.date===k&&a.status!=='cancelado'});
     h+='<button data-act="day" data-id="'+k+'" class="'+(k===today?'tod ':'')+(k===selDay?'sel':'')+'">'+d+(has?'<i></i>':'')+'</button>';
   }
-  h+='</div><h2>'+longDate(selDay)+'</h2>';
+  h+='</div><button class="btn sm sec" style="margin:10px 0 0" data-act="reqPaste">📥 Colar pedido do WhatsApp</button><h2>'+longDate(selDay)+'</h2>';
   var fs=slotsText(selDay);
   h+='<div class="card" style="padding:10px 12px"><div class="note" style="margin:0 0 6px">🟢 Horários livres ('+esc(S.settings.workStart)+' às '+esc(S.settings.workEnd)+')</div><div style="font-size:14px">'+(fs?esc(fs):'Nenhum horário livre.')+'</div>'+(fs?'<button class="btn sm sec" style="margin-top:8px" data-act="copyFree" data-id="'+selDay+'">Copiar horários livres</button>':'')+'</div>';
   var list=apptsOn(selDay);
@@ -498,7 +499,7 @@ function autoSaveSvcs(){
   var st=document.getElementById('svcStatus');if(st){st.textContent='✓ Salvo automaticamente';st.style.opacity=1}
 }
 document.addEventListener('input',function(e){if(e.target.closest&&e.target.closest('#svcs')){clearTimeout(svcTimer);svcTimer=setTimeout(autoSaveSvcs,300)}});
-document.addEventListener('change',function(e){if(e.target.closest&&e.target.closest('#svcs'))autoSaveSvcs()});
+document.addEventListener('change',function(e){if(e.target.closest&&e.target.closest('#svcs'))autoSaveSvcs();if(e.target.getAttribute&&e.target.getAttribute('data-wd')!=null){var ds=[];document.querySelectorAll('[data-wd]').forEach(function(c){if(c.checked)ds.push(+c.getAttribute('data-wd'))});S.settings.workDays=ds;save()}});
 document.addEventListener('input',function(e){
   var t=e.target, k=t.getAttribute&&t.getAttribute('data-tpl');
   if(k&&TPL_DEFAULT[k]!=null){S.templates[k]=t.value;save();var st=document.getElementById('svcStatus');if(st&&t.id==='tplTxt'){st.textContent='✓ Salvo automaticamente';st.style.opacity=1}}
@@ -509,7 +510,7 @@ document.addEventListener('input',function(e){
   var v=e.target.value;
   if(k==='loyaltyN'||k==='remind'){v=parseInt(v,10);if(!(v>0))return}
   else if(k==='feeCredit'||k==='feeDebit'){v=Math.max(0,Math.min(100,num(v)))}
-  else if(v===''&&k!=='loyaltyPrize')return;
+  else if(v===''&&k!=='loyaltyPrize'&&k!=='studioName'&&k!=='waNum')return;
   S.settings[k]=v;save();
   var st=document.getElementById('setStatus');if(st){st.textContent='✓ Salvo automaticamente';st.style.opacity=1}
 });
@@ -689,6 +690,7 @@ function settings(){
   var st=S.settings, notif=('Notification' in window)?(Notification.permission==='granted'?'✓ Avisos ativados':Notification.permission==='denied'?'Avisos bloqueados nas configurações do aparelho':'Avisos ainda não ativados'):'Este aparelho não permite avisos';
   h+='<div id="setStatus" class="note" style="color:var(--ok);font-weight:600;opacity:0;min-height:1.2em"></div>';
   h+='<h2>Horário de trabalho</h2><div class="row"><label>Começo<input type="time" data-set="workStart" value="'+esc(st.workStart)+'"></label><label>Fim<input type="time" data-set="workEnd" value="'+esc(st.workEnd)+'"></label></div><p class="note">Usado para mostrar horários livres na agenda e avisar quando um atendimento ficar fora do expediente.</p>';
+  h+='<h2>Agendamento por link</h2><p class="note">Gere um link para suas clientes escolherem serviço, dia e horário livre. O pedido chega no seu WhatsApp e você confirma na mão.</p><label>Nome do studio<input data-set="studioName" value="'+esc(st.studioName)+'" placeholder="Ex.: Studio Ana Flávia"></label><label>Seu WhatsApp (com DDD)<input type="tel" inputmode="tel" data-set="waNum" value="'+esc(st.waNum)+'" placeholder="(11) 99999-9999"></label><div class="note" style="margin:8px 0 4px">Dias em que atende:</div><div class="row" style="flex-wrap:wrap;gap:10px">'+['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(function(n,i){return '<label style="display:flex;align-items:center;gap:4px;margin:0"><input type="checkbox" style="width:auto;margin:0" data-wd="'+i+'"'+(st.workDays.indexOf(i)>=0?' checked':'')+'>'+n+'</label>'}).join('')+'</div><div class="stack"><button class="btn" data-act="genLink">🔗 Gerar link de agendamento</button></div><p class="note">O link usa seus serviços, horário de trabalho e horários já ocupados. Ele não leva nomes nem dados de clientes.</p>';
   h+='<h2>Taxas da maquininha</h2><div class="row"><label>Crédito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeCredit" value="'+st.feeCredit+'"></label><label>Débito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeDebit" value="'+st.feeDebit+'"></label></div><p class="note">Ao concluir um atendimento pago no crédito ou no débito, o app calcula a taxa e mostra o líquido no Caixa. Mudar o percentual vale só para os próximos pagamentos.</p>';
   h+='<h2>Cartão fidelidade</h2><label>A cada quantos atendimentos ganha o prêmio<input type="number" inputmode="numeric" data-set="loyaltyN" value="'+st.loyaltyN+'"></label><label>Prêmio<input data-set="loyaltyPrize" value="'+esc(st.loyaltyPrize)+'"></label>';
   h+='<h2>Avisos de horário</h2><label>Avisar quantos minutos antes<input type="number" inputmode="numeric" data-set="remind" value="'+st.remind+'"></label><div class="stack"><button class="btn sec" data-act="notifOn">🔔 Ativar avisos no aparelho</button></div><p class="note" id="notifSt">'+notif+'</p><p class="note">Importante: sem servidor, o aviso só aparece com o app aberto (ou na tela de início do iPhone recém-aberto). Para ser avisada com o app fechado, use o botão “Adicionar ao Calendário do iPhone” dentro do atendimento: o Calendário toca o alarme sozinho.</p>';
@@ -698,6 +700,44 @@ function settings(){
   sheet(h);
 }
 function svcRow(s){return '<div class="svcrow" data-sid="'+s.id+'"><input class="sn" value="'+esc(s.name)+'" placeholder="Nome"><label>Preço (R$)<input class="sp" type="number" inputmode="decimal" step="0.01" value="'+s.price+'"></label><label>Duração (min)<input class="sd" type="number" inputmode="numeric" step="5" value="'+(s.dur||60)+'"></label><label>Cor<input class="sc" type="color" value="'+(s.color||'#e879a9')+'"></label><button data-act="rmSvc">✕</button></div>'}
+
+/* ---------- agendamento por link ---------- */
+function buildLinkData(){
+  var now=new Date(),b={};
+  for(var i=0;i<AG.HORIZON;i++){
+    var k=iso(new Date(now.getFullYear(),now.getMonth(),now.getDate()+i)),a=S.appts.filter(function(x){return x.date===k&&x.status!=='cancelado'&&x.time});
+    if(a.length)b[k]=a.map(function(x){var st=tmin(x.time);return [st,st+apptDur(x)]});
+  }
+  return {v:1,t:Date.now(),n:S.settings.studioName||'',w:AG.waDigits(S.settings.waNum),ws:S.settings.workStart,we:S.settings.workEnd,wd:S.settings.workDays,days:AG.HORIZON,
+    sv:S.services.filter(function(s){return s.name}).map(function(s){return [s.name,+s.price||0,Math.max(5,+s.dur||60)]}),b:b};
+}
+function bookingUrl(){return new URL('agendar/',location.href).href.split('#')[0]+'#d='+AG.encode(buildLinkData())}
+var linkTxt='';
+function genLink(){
+  if(!AG.waDigits(S.settings.waNum)){toast('Preencha seu WhatsApp primeiro');return}
+  if(!S.settings.workDays.length){toast('Marque os dias em que atende');return}
+  linkTxt=bookingUrl();
+  var share='Oi! 💅 Para agendar seu horário comigo, escolha o dia e o horário livre neste link:\n'+linkTxt;
+  sheet('<h3>🔗 Seu link de agendamento</h3><p class="note">Mande este link para as clientes. Ele mostra os horários livres <b>de agora</b>: gere um link novo depois de mudar serviços, horários ou quando a agenda mudar bastante (ideal: 1 vez por semana).</p><textarea id="lnkTxt" readonly style="min-height:110px">'+esc(linkTxt)+'</textarea><div class="stack"><button class="btn" data-act="copyLink">Copiar link</button><a class="btn sec" style="text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(share)+'">Enviar pelo WhatsApp</a><a class="btn sec" style="text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="'+esc(linkTxt)+'">Ver como a cliente vê</a><button class="btn sec" data-act="closeSheet">Fechar</button></div>');
+}
+var reqSt=null;
+function reqPaste(){
+  sheet('<h3>📥 Colar pedido do WhatsApp</h3><p class="note">Cole a mensagem que a cliente mandou pelo link. O app lê o pedido e cria o agendamento.</p><label>Mensagem<textarea id="reqTxt" placeholder="Cole aqui"></textarea></label><div class="stack"><button class="btn" data-act="reqRead">Ler pedido</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>');
+}
+function reqRead(){
+  var r=AG.parseRequest(val('reqTxt'));
+  if(!r){toast('Não encontrei o pedido na mensagem');return}
+  var sv=S.services.filter(function(x){return x.name===r.service})[0], dur=sv?Math.max(5,+sv.dur||60):60,
+    cl=S.clients.filter(function(c){return c.name.trim().toLowerCase()===r.name.toLowerCase()})[0], cf=conflicts(r.date,r.time,dur,null);
+  reqSt={r:r,dur:dur,price:sv?+sv.price||0:0,cid:cl?cl.id:''};
+  sheet('<h3>Pedido de '+esc(r.name)+'</h3><div class="card"><div class="kv"><span>Quando</span><b>'+r.date.split('-').reverse().join('/')+', '+esc(r.time)+' ('+dur+' min)</b></div><div class="kv"><span>Serviço</span><b>'+esc(r.service)+(sv?'':' (não está na sua lista)')+'</b></div><div class="kv"><span>Valor</span><b>'+money(reqSt.price)+'</b></div><div class="kv"><span>Cliente</span><b>'+(cl?'já cadastrada':'nova (será criada)')+'</b></div></div>'+(cf.length?'<div class="allergy">⚠️ Já existe atendimento nesse horário ('+esc(cname(cf[0].clientId))+', '+esc(cf[0].time)+'). Combine outro horário com ela.</div>':'')+'<div class="stack"><button class="btn" data-act="reqCreate">Criar agendamento</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>');
+}
+function reqCreate(){
+  if(!reqSt)return; var r=reqSt.r, cid=reqSt.cid;
+  if(!cid){var c={id:uid(),name:r.name||'Cliente',phone:'',birthday:'',status:'novo',notes:'Veio pelo link de agendamento'};S.clients.push(c);cid=c.id}
+  S.appts.push({id:uid(),status:'agendado',clientId:cid,date:r.date,time:r.time,service:r.service,price:reqSt.price,notes:'Pedido pelo link',dur:reqSt.dur,alerted:false});
+  selDay=r.date;calMonth=firstOfMonth(parse(r.date));view='agenda';reqSt=null;save();closeSheet();render();toast('Agendamento criado ✓');
+}
 
 /* ---------- events ---------- */
 document.addEventListener('click',function(e){
@@ -777,6 +817,11 @@ document.addEventListener('click',function(e){
       try{navigator.clipboard.writeText(lt).then(function(){toast('Lista copiada!')},function(){toast('Não consegui copiar')})}catch(er){toast('Não consegui copiar')}
       break;
     case 'settings':settings();break;
+    case 'genLink':genLink();break;
+    case 'copyLink':try{var lt=document.getElementById('lnkTxt');lt.select();navigator.clipboard.writeText(linkTxt).then(function(){toast('Link copiado!')},function(){toast('Selecione e copie o texto')})}catch(er){toast('Selecione e copie o texto')}break;
+    case 'reqPaste':reqPaste();break;
+    case 'reqRead':reqRead();break;
+    case 'reqCreate':reqCreate();break;
     case 'addSvc':var w=document.createElement('div');w.innerHTML=svcRow({id:uid(),name:'',price:0,dur:60,color:PALETTE[document.querySelectorAll('.svcrow').length%PALETTE.length]});document.getElementById('svcs').appendChild(w.firstChild);break;
     case 'rmSvc':el.parentNode.remove();autoSaveSvcs();break;
     case 'saveSvcs':
