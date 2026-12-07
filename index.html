@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Meu Studio">
+<meta name="apple-mobile-web-app-title" content="Salão">
 <meta name="theme-color" content="#0f0f14">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Meu Studio</title>
+<title>Salão</title>
 <style>
 :root{--bg:#0f0f14;--card:#1a1a23;--card2:#232330;--line:#2c2c3a;--txt:#f3f1f6;--mut:#9a98aa;--acc:#e879a9;--acc2:#a78bfa;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -157,7 +157,7 @@ function ensureStock(){
   if(!Array.isArray(S.stockLog))S.stockLog=[];
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
 }
-var APP_VERSION='v12';
+var APP_VERSION='v13';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
@@ -270,7 +270,7 @@ function icsFor(a){
   function dt(m){return a.date.replace(/-/g,'')+'T'+pad(Math.floor(m/60))+pad(m%60)+'00'}
   function e(x){return String(x).replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n')}
   var now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
-  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Meu Studio//PT','BEGIN:VEVENT','UID:'+a.id+'@meustudio','DTSTAMP:'+now,'DTSTART:'+dt(st),'DTEND:'+dt(Math.min(st+apptDur(a),1439)),'SUMMARY:'+e('💅 '+cname(a.clientId)+' - '+(a.service||'Atendimento')),'DESCRIPTION:'+e(a.notes||''),'BEGIN:VALARM','TRIGGER:-PT'+(+S.settings.remind||30)+'M','ACTION:DISPLAY','DESCRIPTION:Atendimento em breve','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Salão//PT','BEGIN:VEVENT','UID:'+a.id+'@meustudio','DTSTAMP:'+now,'DTSTART:'+dt(st),'DTEND:'+dt(Math.min(st+apptDur(a),1439)),'SUMMARY:'+e('💅 '+cname(a.clientId)+' - '+(a.service||'Atendimento')),'DESCRIPTION:'+e(a.notes||''),'BEGIN:VALARM','TRIGGER:-PT'+(+S.settings.remind||30)+'M','ACTION:DISPLAY','DESCRIPTION:Atendimento em breve','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
 }
 
 /* ---------- estoque ---------- */
@@ -777,7 +777,8 @@ function genLink(){
   toast('Gerando…');
   AG.pack(buildLinkData()).then(function(frag){
     linkTxt=baseUrl()+'#'+frag;
-    sheet('<h3>🔗 Seu link de agendamento</h3><p class="note">Mande este link para as clientes. Ele mostra os horários livres <b>de agora</b>: gere um link novo depois de mudar serviços, horários ou quando a agenda mudar bastante (ideal: 1 vez por semana).</p><input id="lnkTxt" readonly value="'+esc(linkTxt)+'" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onfocus="this.select()"><p class="note" id="lnkSize">Tamanho: '+linkTxt.length+' caracteres.</p><div class="stack"><button class="btn" data-act="shortLink">✂️ Encurtar link (deixa em uma linha só)</button><button class="btn sec" data-act="copyLink">Copiar link</button><a class="btn sec" id="lnkWa" style="text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="'+esc(shareHref())+'">Enviar pelo WhatsApp</a><a class="btn sec" style="text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="'+esc(linkTxt)+'">Ver como a cliente vê</a><div id="shortSt" class="note"></div><p class="note">O encurtador é opcional e é um serviço externo (is.gd): só ao tocar nele o link é enviado para lá. O link só tem seus serviços, preços, horários e horários ocupados, sem nomes nem dados de clientes.</p><button class="btn sec" data-act="closeSheet">Fechar</button></div>');
+    sheet('<h3>🔗 Seu link de agendamento</h3><p class="note">Mande este link para as clientes. Ele mostra os horários livres <b>de agora</b>: gere um link novo depois de mudar serviços, horários ou quando a agenda mudar bastante (ideal: 1 vez por semana).</p><input id="lnkTxt" readonly value="'+esc(linkTxt)+'" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onfocus="this.select()"><p class="note" id="lnkSize">Tamanho: '+linkTxt.length+' caracteres.</p><div class="stack"><button class="btn sec" data-act="copyLink">Copiar link</button><a class="btn sec" id="lnkWa" style="text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="'+esc(shareHref())+'">Enviar pelo WhatsApp</a><a class="btn sec" style="text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="'+esc(linkTxt)+'">Ver como a cliente vê</a><div id="shortSt" class="note"></div><button class="btn sec" data-act="shortLink">✂️ Tentar encurtar de novo</button><p class="note">O link é encurtado automaticamente pelo serviço externo is.gd (por isso o link vai para lá). Se não conseguir, o link grande continua valendo. O link só tem seus serviços, preços, horários e horários ocupados, sem nomes nem dados de clientes.</p><button class="btn sec" data-act="closeSheet">Fechar</button></div>');
+    shortLink();
   });
 }
 function shareHref(){return 'https://wa.me/?text='+encodeURIComponent('Oi! 💅 Para agendar seu horário comigo, escolha o dia e o horário livre neste link:\n'+linkTxt)}
