@@ -126,14 +126,16 @@
   function clean(s){return String(s||'').replace(/[|\n\r\s]+/g,' ').trim()}
   function brl(n){return 'R$ '+(+n||0).toFixed(2).replace('.',',')}
   function br(date){return date.split('-').reverse().join('/')}
-  function message(data,sv,date,t,nome,dayLabel){
+  function message(data,sv,date,t,nome,dayLabel,appUrl){
     return 'Oi! 💅 Quero agendar um horário:\n'+
       '👤 Nome: '+clean(nome)+'\n'+
       '💄 Serviço: '+clean(sv[0])+' ('+sv[2]+' min · '+brl(sv[1])+')\n'+
       '📅 Dia: '+dayLabel+' ('+br(date)+')\n'+
       '🕒 Horário: '+hhmm(t)+'\n'+
-      'Pode confirmar? 💖\n\n🔖 ag:'+date.replace(/-/g,'')+'-'+hhmm(t).replace(':','');
+      'Pode confirmar? 💖\n\n🔖 ag:'+date.replace(/-/g,'')+'-'+hhmm(t).replace(':','')+(appUrl?'\n\n👉 Para a profissional, toque para aceitar no app:\n'+appUrl+'#p='+encReq(date,t,sv[0],nome):'');
   }
+  function encReq(date,t,svc,nome){return bytesToB64(utf8('ag:'+date.replace(/-/g,'')+'-'+hhmm(t).replace(':','')+'|'+clean(svc)+'|'+clean(nome)))}
+  function decReq(tok){try{return unutf8(b64ToBytes(tok))}catch(e){return ''}}
   function norm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
   var MES=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   function plausible(y,m,d){var x=new Date(y,m-1,d);return x.getFullYear()===y&&x.getMonth()===m-1&&x.getDate()===d}
@@ -179,6 +181,6 @@
     return r;
   }
   function waDigits(p){var d=String(p||'').replace(/\D/g,'').replace(/^0+/,'');if(d.length===10||d.length===11)d='55'+d;return d}
-  var api={STEP:STEP,NOTICE:NOTICE,HORIZON:HORIZON,pack:pack,unpack:unpack,toBytes:toBytes,fromBytes:fromBytes,slots:slots,days:days,message:message,parseRequest:parseRequest,waDigits:waDigits,hhmm:hhmm,iso:iso,brl:brl,tmin:tmin,norm:norm,parseIso:parseIso,legacyEncode:function(o){return b64e(JSON.stringify(o))}};
+  var api={STEP:STEP,NOTICE:NOTICE,HORIZON:HORIZON,pack:pack,unpack:unpack,toBytes:toBytes,fromBytes:fromBytes,slots:slots,days:days,message:message,parseRequest:parseRequest,waDigits:waDigits,hhmm:hhmm,iso:iso,brl:brl,tmin:tmin,norm:norm,decReq:decReq,parseIso:parseIso,legacyEncode:function(o){return b64e(JSON.stringify(o))}};
   if(typeof module!=='undefined'&&module.exports)module.exports=api; else root.AG=api;
 })(this);

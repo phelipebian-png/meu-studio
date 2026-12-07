@@ -60,7 +60,7 @@ function draw(){
 function link(){
   var nm=document.getElementById('nm').value.trim(), g=document.getElementById('go');
   sel.nm=nm; if(!nm){g.setAttribute('aria-disabled','true');g.removeAttribute('href');return}
-  var dd=list.filter(function(d){return d.date===sel.date})[0], txt=AG.message(data,data.sv[sel.sv],sel.date,sel.t,nm,dayLabel(dd.d));
+  var dd=list.filter(function(d){return d.date===sel.date})[0], txt=AG.message(data,data.sv[sel.sv],sel.date,sel.t,nm,dayLabel(dd.d),new URL('../',location.href).href.split('#')[0]);
   g.setAttribute('href','https://wa.me/'+AG.waDigits(data.w)+'?text='+encodeURIComponent(txt));g.setAttribute('aria-disabled','false');
 }
 app.addEventListener('click',function(e){

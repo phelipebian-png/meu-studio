@@ -157,7 +157,7 @@ function ensureStock(){
   if(!Array.isArray(S.stockLog))S.stockLog=[];
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
 }
-var APP_VERSION='v11';
+var APP_VERSION='v12';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
@@ -920,6 +920,7 @@ document.addEventListener('click',function(e){
     case 'wkClr':var xc=S.settings.week[+id];xc.bs='';xc.be='';save();var xr=el.closest('.wkrow');xr.querySelectorAll('[data-wk=bs],[data-wk=be]').forEach(function(i){i.value=''});wkRefresh();break;
     case 'wkCopy':var m0=S.settings.week[1];S.settings.week.forEach(function(c){if(c.on){c.s=m0.s;c.e=m0.e;c.bs=m0.bs;c.be=m0.be}});save();document.querySelectorAll('.wkrow').forEach(function(r){var c=S.settings.week[+r.getAttribute('data-wi')];['s','e','bs','be'].forEach(function(k){r.querySelector('[data-wk='+k+']').value=c[k]})});wkRefresh();toast('Copiado ✓');break;
     case 'shortLink':shortLink();break;
+    case 'reqCopyAgain':try{navigator.clipboard.writeText(bridgeTxt).then(function(){toast('Copiado ✓')},function(){toast('Não consegui copiar')})}catch(er){toast('Não consegui copiar')}break;
     case 'reqClip':reqClip();break;
     case 'reqManual':reqForm({date:'',time:'',service:'',name:''});break;
     case 'checkUpdate':checkUpdate();break;
@@ -949,7 +950,18 @@ function fallbackCopy(txt){
   var ta=document.getElementById('restoreTxt');if(ta){ta.value=txt;ta.focus();ta.select();toast('Texto no campo abaixo: selecione e copie')}
 }
 
-load();render();tick();setInterval(tick,30000);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+function deepLink(){
+  var m=/[#&]p=([A-Za-z0-9_-]+)/.exec(location.hash); if(!m)return;
+  var txt=AG.decReq(m[1]); try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(!txt)return;
+  var standalone=!!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  if(standalone||S.clients.length||S.appts.length){reqForm(AG.parseRequest(txt,S.services.map(function(x){return x.name})));return}
+  bridgeTxt=txt;try{navigator.clipboard.writeText(txt)}catch(e){}
+  sheet('<h3>📥 Pedido de agendamento</h3><p class="note">Este link abriu no navegador, e a sua agenda fica no app da tela de início. O pedido já foi copiado.</p><p class="note"><b>1)</b> Abra o <b>Meu Studio</b> pela tela de início.<br><b>2)</b> Em Agenda, toque em <b>Colar pedido do WhatsApp</b> e depois em <b>Colar do celular</b>.<br><b>3)</b> Toque em <b>Aceitar e agendar</b>.</p><div class="stack"><button class="btn sec" data-act="reqCopyAgain">Copiar o pedido de novo</button></div>');
+}
+var bridgeTxt='';
+window.addEventListener('hashchange',deepLink);
+load();render();tick();deepLink();setInterval(tick,30000);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 var swReg=null,hadCtl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),reloading=false;
 function showUpdate(){var bar=document.getElementById('alertBar');if(bar)bar.innerHTML='<button data-act="doReload">🔄 Nova versão do app<small>Toque aqui para atualizar</small></button>'}
 function hardReload(){if(reloading)return;reloading=true;location.reload()}
