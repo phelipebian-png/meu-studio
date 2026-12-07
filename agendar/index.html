@@ -35,12 +35,9 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);ba
 <script src="core.js"></script>
 <script>
 (function(){
-var app=document.getElementById('app'), m=/[#&]d=([^&]+)/.exec(location.hash), data=m?AG.decode(m[1]):null;
+var app=document.getElementById('app'), data=null;
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-if(!data){app.innerHTML='<h1>Link inválido</h1><p class="mut">Peça um novo link de agendamento pelo WhatsApp.</p>';return}
-var sel={sv:null,date:null,t:null}, list=[];
-var title=data.n||'Agendar horário', age=(Date.now()-(data.t||0))/864e5;
-document.title=title;
+var sel={sv:null,date:null,t:null}, list=[], title='Agendar horário', age=0;
 function dayLabel(d){return d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}
 function draw(){
   var h='<h1>💅 '+esc(title)+'</h1><p class="mut">Escolha o serviço, o dia e o horário. O pedido vai pelo WhatsApp e a confirmação é feita por lá.</p>';
@@ -75,7 +72,11 @@ app.addEventListener('click',function(e){
   draw();
 });
 app.addEventListener('input',function(e){if(e.target.id==='nm')link()});
-draw();
+AG.unpack(location.hash.replace(/^#/,'')).then(function(d){
+  if(d&&d.unsupported){app.innerHTML='<h1>Atualize seu navegador</h1><p class="mut">Este link precisa de um navegador mais novo. Peça um link novo pelo WhatsApp.</p>';return}
+  if(!d){app.innerHTML='<h1>Link inválido</h1><p class="mut">Peça um novo link de agendamento pelo WhatsApp.</p>';return}
+  data=d;title=d.n||'Agendar horário';age=(Date.now()-AG.parseIso(d.g).getTime())/864e5;document.title=title;draw();
+});
 })();
 </script>
 </body>
