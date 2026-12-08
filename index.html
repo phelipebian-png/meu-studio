@@ -2,18 +2,27 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salão">
 <meta name="theme-color" content="#0f0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Salão</title>
 <style>
 :root{--bg:#0f0f14;--card:#1a1a23;--card2:#232330;--line:#2c2c3a;--txt:#f3f1f6;--mut:#9a98aa;--acc:#e879a9;--acc2:#a78bfa;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button,a,label,select,.chip{touch-action:manipulation}
+button,select,input{min-height:44px}
+input[type=checkbox],input[type=radio]{min-height:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#instBar{display:none;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-size:14px}
+#instBar.show{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#instBar button{min-height:40px}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
-#app{max-width:520px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(92px + env(safe-area-inset-bottom))}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(92px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 header h1{font-size:22px;margin:0;font-weight:700}
 header small{color:var(--mut);display:block;font-size:13px;margin-top:2px;text-transform:capitalize}
@@ -73,7 +82,7 @@ label{display:block;color:var(--mut);font-size:13px;margin-bottom:12px}
 .chip{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:99px;padding:9px 14px;font:inherit;font-size:14px}
 .chip.on{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;font-weight:700}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:20}
-.sheet{background:var(--card);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));border:1px solid var(--line)}
+.sheet{background:var(--card);width:100%;max-width:520px;max-height:90vh;max-height:90dvh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));border:1px solid var(--line)}
 .sheet h3{margin:0 0 14px;font-size:19px}
 .fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-size:30px;box-shadow:0 8px 24px rgba(232,121,169,.4);z-index:10}
 #toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
@@ -157,7 +166,7 @@ function ensureStock(){
   if(!Array.isArray(S.stockLog))S.stockLog=[];
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
 }
-var APP_VERSION='v13';
+var APP_VERSION='v14';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
@@ -422,7 +431,8 @@ function apptItem(a){
   var wa=a.status==='agendado'&&clientById(a.clientId)?'<button class="wa" data-act="msg" data-id="'+a.clientId+'" data-aid="'+a.id+'" data-kind="lembrete" aria-label="Enviar mensagem">💬</button>':'';
   return '<div class="item cb'+cls+'" style="--sc:'+col+'"><button class="hit" data-act="appt" data-id="'+a.id+'"><div class="t">'+esc(a.time||'--:--')+'<small style="display:block;font-weight:400;color:var(--mut);font-size:11px">até '+esc(endOf(a)||'--:--')+'</small></div><div class="m"><b>'+esc(cname(a.clientId))+'</b><small>'+esc(a.service||'Atendimento')+' · '+apptDur(a)+' min'+(al?' · <span style="color:var(--bad)">⚠️ alergia</span>':'')+'</small></div><div class="r">'+money(a.price)+'<br>'+tag+'</div></button>'+wa+'</div>';
 }
-function vHoje(){
+function vHoje(){return instBarHtml()+vHoje0()}
+function vHoje0(){
   var t=iso(new Date()), list=apptsOn(t), valid=list.filter(function(a){return a.status!=='cancelado'});
   var expected=valid.reduce(function(s,a){return s+(+a.price||0)},0);
   var received=S.cash.filter(function(c){return c.date===t&&c.type==='in'}).reduce(function(s,c){return s+c.amount},0);
@@ -512,7 +522,9 @@ function render(){
 }
 
 /* ---------- sheets ---------- */
+var sheetOpen=false;
 function sheet(html){
+  if(!sheetOpen){sheetOpen=true;try{history.pushState({sh:1},'')}catch(e){}}
   document.getElementById('sheetWrap').innerHTML='<div class="sheet-bg" id="bg"><div class="sheet">'+html+'</div></div>';
 }
 function collectSvcs(){
@@ -521,7 +533,23 @@ function collectSvcs(){
   box.querySelectorAll('.svcrow').forEach(function(r){var n=r.querySelector('.sn').value.trim();if(n){var sid=r.getAttribute('data-sid'),old=S.services.filter(function(x){return x.id===sid})[0];out.push({id:sid,name:n,price:+String(r.querySelector('.sp').value).replace(',','.')||0,dur:Math.max(5,parseInt(r.querySelector('.sd').value,10)||60),color:r.querySelector('.sc').value||'#e879a9',uses:old&&old.uses?old.uses:[]})}});
   S.services=out;save();return true;
 }
-function closeSheet(){collectSvcs();document.getElementById('sheetWrap').innerHTML=''}
+function closeSheet(){collectSvcs();document.getElementById('sheetWrap').innerHTML='';if(sheetOpen){sheetOpen=false;try{history.back()}catch(e){}}}
+window.addEventListener('popstate',function(){if(sheetOpen){sheetOpen=false;collectSvcs();document.getElementById('sheetWrap').innerHTML=''}});
+document.addEventListener('focusin',function(e){var t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&/Android/i.test(navigator.userAgent)){setTimeout(function(){try{t.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}},350)}});
+/* ---------- instalar app (Android/Chrome) ---------- */
+var instEv=null;
+function isStandalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function instDismissed(){try{return localStorage.getItem('inst_dismiss')==='1'}catch(e){return false}}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();instEv=e;var b=document.getElementById('instBar');if(b&&!instDismissed())b.classList.add('show');var s=document.getElementById('instSet');if(s)s.style.display=''});
+window.addEventListener('appinstalled',function(){instEv=null;var b=document.getElementById('instBar');if(b)b.classList.remove('show');toast('App instalado!')});
+function doInstall(){
+  if(!instEv){toast('No Chrome: menu ⋮ > Instalar app');return}
+  instEv.prompt();instEv.userChoice.then(function(r){instEv=null;var b=document.getElementById('instBar');if(b)b.classList.remove('show');var s=document.getElementById('instSet');if(s)s.style.display='none'}).catch(function(){});
+}
+function instBarHtml(){
+  if(isStandalone())return '';
+  return '<div id="instBar" class="'+(instEv&&!instDismissed()?'show':'')+'"><span>📲 Instale o app no celular para abrir como aplicativo</span><span style="display:flex;gap:6px"><button class="btn sm" data-act="install">Instalar</button><button class="btn sm sec" data-act="instDismiss" aria-label="Fechar">✕</button></span></div>';
+}
 var svcTimer;
 function autoSaveSvcs(){
   if(!collectSvcs())return;
@@ -625,7 +653,7 @@ function apptDetail(id){
   else if(a.status==='concluido'&&a.stockUsed&&a.stockUsed.length)h+='<p class="note">📦 Já debitado do estoque: '+esc(usesText(a.stockUsed))+' · custo do material '+money(a.matCost)+'</p>';
   h+='<div class="stack">';
   if(a.status==='agendado'){
-    h+='<label>Forma de pagamento'+chipsHtml('f_m',METHODS,'Pix')+'</label><button class="btn" data-act="finish" data-id="'+id+'">✓ Concluir e receber '+money(a.price)+'</button><button class="btn sec" data-act="msg" data-id="'+a.clientId+'" data-aid="'+id+'" data-kind="lembrete">💬 Enviar lembrete no WhatsApp</button><button class="btn sec" data-act="ics" data-id="'+id+'">📆 Adicionar ao Calendário do iPhone (com alarme)</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button><button class="btn sec" data-act="cancelAppt" data-id="'+id+'">Marcar como cancelado</button>';
+    h+='<label>Forma de pagamento'+chipsHtml('f_m',METHODS,'Pix')+'</label><button class="btn" data-act="finish" data-id="'+id+'">✓ Concluir e receber '+money(a.price)+'</button><button class="btn sec" data-act="msg" data-id="'+a.clientId+'" data-aid="'+id+'" data-kind="lembrete">💬 Enviar lembrete no WhatsApp</button><button class="btn sec" data-act="ics" data-id="'+id+'">📆 Adicionar ao Calendário do celular (com alarme)</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button><button class="btn sec" data-act="cancelAppt" data-id="'+id+'">Marcar como cancelado</button>';
   }else{
     h+='<button class="btn sec" data-act="reopen" data-id="'+id+'">Reabrir (volta para agendado)</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button>';
   }
@@ -732,8 +760,9 @@ function settings(){
   h+='<h2>Agendamento por link</h2><p class="note">Gere um link para suas clientes escolherem serviço, dia e horário livre. O pedido chega no seu WhatsApp e você confirma na mão.</p><label>Nome do studio<input data-set="studioName" value="'+esc(st.studioName)+'" placeholder="Ex.: Studio Ana Flávia"></label><label>Seu WhatsApp (com DDD)<input type="tel" inputmode="tel" data-set="waNum" value="'+esc(st.waNum)+'" placeholder="(11) 99999-9999"></label><div class="stack"><button class="btn" data-act="genLink">🔗 Gerar link de agendamento</button></div><p class="note">O link usa seus serviços, dias e horários de atendimento e os horários já ocupados dos próximos 21 dias. Ele não leva nomes nem dados de clientes.</p>';
   h+='<h2>Taxas da maquininha</h2><div class="row"><label>Crédito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeCredit" value="'+st.feeCredit+'"></label><label>Débito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeDebit" value="'+st.feeDebit+'"></label></div><p class="note">Ao concluir um atendimento pago no crédito ou no débito, o app calcula a taxa e mostra o líquido no Caixa. Mudar o percentual vale só para os próximos pagamentos.</p>';
   h+='<h2>Cartão fidelidade</h2><label>A cada quantos atendimentos ganha o prêmio<input type="number" inputmode="numeric" data-set="loyaltyN" value="'+st.loyaltyN+'"></label><label>Prêmio<input data-set="loyaltyPrize" value="'+esc(st.loyaltyPrize)+'"></label>';
-  h+='<h2>Avisos de horário</h2><label>Avisar quantos minutos antes<input type="number" inputmode="numeric" data-set="remind" value="'+st.remind+'"></label><div class="stack"><button class="btn sec" data-act="notifOn">🔔 Ativar avisos no aparelho</button></div><p class="note" id="notifSt">'+notif+'</p><p class="note">Importante: sem servidor, o aviso só aparece com o app aberto (ou na tela de início do iPhone recém-aberto). Para ser avisada com o app fechado, use o botão “Adicionar ao Calendário do iPhone” dentro do atendimento: o Calendário toca o alarme sozinho.</p>';
+  h+='<h2>Avisos de horário</h2><label>Avisar quantos minutos antes<input type="number" inputmode="numeric" data-set="remind" value="'+st.remind+'"></label><div class="stack"><button class="btn sec" data-act="notifOn">🔔 Ativar avisos no aparelho</button></div><p class="note" id="notifSt">'+notif+'</p><p class="note">Importante: sem servidor, o aviso só aparece com o app aberto (ou na tela de início recém-aberta). Para ser avisada com o app fechado, use o botão “Adicionar ao Calendário do celular” dentro do atendimento: o Calendário toca o alarme sozinho.</p>';
   h+='<h2>Mensagens prontas</h2><p class="note">'+tplHelp()+' Tudo é salvo automaticamente ao digitar.</p>'+Object.keys(TPL_LABELS).map(function(k){return '<label>'+TPL_LABELS[k]+'<textarea data-tpl="'+k+'" style="min-height:130px">'+esc(S.templates[k])+'</textarea></label>'}).join('');
+  if(!isStandalone())h+='<h2>Instalar o app</h2><p class="note">No Android (Chrome), instale para abrir direto da tela inicial, sem barra do navegador. No iPhone: Compartilhar &gt; Adicionar à Tela de Início.</p><div class="stack"><button class="btn" data-act="install">📲 Instalar app</button></div>';
   h+='<h2>Versão do app</h2><p class="note">Você está na versão <b>'+APP_VERSION+'</b>. Se uma novidade não apareceu, toque abaixo. Seus dados não são apagados.</p><div class="stack"><button class="btn sec" data-act="checkUpdate">🔄 Buscar atualização</button></div>';
   h+='<h2>Backup dos dados</h2><p class="note">Seus dados ficam só neste aparelho (inclui seus serviços e valores). Abra sempre pelo ícone da tela de início, para não separar os dados. Copie o backup de vez em quando e guarde no WhatsApp ou Notas.'+(memoryOnly?' <b style="color:var(--warn)">Atenção: este navegador não está guardando dados agora.</b>':'')+'</p>';
   h+='<div class="stack"><button class="btn sec" data-act="backup">Copiar backup</button><label>Restaurar: cole o backup aqui<textarea id="restoreTxt" placeholder="Cole o texto do backup"></textarea></label><button class="btn sec" data-act="restore">Restaurar backup</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
@@ -926,6 +955,8 @@ document.addEventListener('click',function(e){
     case 'reqManual':reqForm({date:'',time:'',service:'',name:''});break;
     case 'checkUpdate':checkUpdate();break;
     case 'doReload':hardReload();break;
+    case 'install':doInstall();break;
+    case 'instDismiss':try{localStorage.setItem('inst_dismiss','1')}catch(er){}var ib=document.getElementById('instBar');if(ib)ib.classList.remove('show');break;
     case 'settings':settings();break;
     case 'genLink':genLink();break;
     case 'copyLink':try{var lt=document.getElementById('lnkTxt');lt.select();navigator.clipboard.writeText(linkTxt).then(function(){toast('Link copiado!')},function(){toast('Selecione e copie o texto')})}catch(er){toast('Selecione e copie o texto')}break;
@@ -962,7 +993,7 @@ function deepLink(){
 }
 var bridgeTxt='';
 window.addEventListener('hashchange',deepLink);
-load();render();tick();deepLink();setInterval(tick,30000);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+load();try{var tq=new URLSearchParams(location.search).get('tab');if(tq&&{hoje:1,agenda:1,clientes:1,estoque:1,caixa:1}[tq])view=tq}catch(e){}render();tick();deepLink();setInterval(tick,30000);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 var swReg=null,hadCtl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),reloading=false;
 function showUpdate(){var bar=document.getElementById('alertBar');if(bar)bar.innerHTML='<button data-act="doReload">🔄 Nova versão do app<small>Toque aqui para atualizar</small></button>'}
 function hardReload(){if(reloading)return;reloading=true;location.reload()}
