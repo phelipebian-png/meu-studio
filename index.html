@@ -225,6 +225,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
 .phth img{width:100%;height:100%;object-fit:cover;display:block}
 .phth small{position:absolute;left:0;right:0;bottom:0;padding:14px 5px 4px;font-size:10px;line-height:1.2;background:linear-gradient(transparent,rgba(0,0,0,.75));text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .phgrid .empty{grid-column:1/-1}
+.phth .ptck{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35)}
+.phth.on{outline:3px solid var(--acc);outline-offset:-3px}
+.phth.on .ptck{background:var(--acc);border-color:var(--acc)}
+.phth.on .ptck::after{content:'✓';position:absolute;inset:0;color:#fff;font-size:14px;line-height:18px;text-align:center;font-weight:700}
 #phlb{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;color:#fff}
 .phbar{display:flex;justify-content:space-between;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 14px 8px}
 .phbar button{width:44px;height:44px;border-radius:50%;border:0;background:#2a2a35;color:#fff;font-size:18px}
@@ -812,7 +816,7 @@ function clientDetail(id){
   if(c.notes)h+='<div class="kv"><span>Obs.</span><b>'+esc(c.notes)+'</b></div>';
   h+='</div><div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="newAppt" data-id="'+iso(new Date())+'" data-cid="'+id+'">Agendar</button><button class="btn sm sec" data-act="editClient" data-id="'+id+'">Editar</button></div>';
   h+='<div class="stack" style="margin-bottom:10px"><button class="btn sec" data-act="gallery" data-id="'+id+'">📸 Fotos dos atendimentos <span id="phN"></span></button></div>';
-  h+='<div class="stack"><button class="btn" data-act="msg" data-id="'+id+'" data-kind="'+(nextAppt(id)?'lembrete':'aniversario')+'">💬 Mensagens prontas (WhatsApp)</button></div>';
+  h+='<div class="stack"><button class="btn" data-act="portSheet" data-id="'+id+'">💌 Enviar portfólio (relembre seus momentos)</button><button class="btn sec" data-act="msg" data-id="'+id+'" data-kind="'+(nextAppt(id)?'lembrete':'aniversario')+'">💬 Mensagens prontas (WhatsApp)</button></div>';
   h+='<h2>Histórico</h2>'+(hist.length?hist.map(function(a){return '<div class="kv"><span>'+a.date.split('-').reverse().join('/')+' · '+esc(a.service)+'</span><b>'+money(a.price)+' '+({agendado:'🕒',concluido:'✅',cancelado:'✖️'}[a.status])+'</b></div>'}).join(''):'<div class="empty">Sem histórico ainda.</div>');
   h+='<div class="stack" style="margin-top:12px"><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
   sheet(h);
@@ -920,7 +924,137 @@ function phDelete(){
     if(!PH.list.length)phClose();else{PH.idx=Math.min(PH.idx,PH.list.length-1);phLb()}
   });
 }
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='pt_txt')e.target._ed=true});
 document.addEventListener('change',function(e){var t=e.target;if(t&&(t.id==='ph_cam'||t.id==='ph_gal')){var f=t.files;phAdd(f);setTimeout(function(){t.value=''},0)}});
+/* ---------- enviar portfólio por WhatsApp ---------- */
+var PT={cid:null,list:[],sel:[],col:true,vars:[],vi:0,files:null,key:'',gen:0};
+var PT_MAX=9;
+function ptFacts(cid){
+  var c=clientById(cid),done=S.appts.filter(function(a){return a.clientId===cid&&a.status==='concluido'}).sort(function(a,b){return b.date.localeCompare(a.date)});
+  var cnt={},ord=[];done.forEach(function(a){var s=(a.service||'').trim();if(!s)return;if(!(s in cnt)){cnt[s]=0;ord.push(s)}cnt[s]++});
+  ord.sort(function(a,b){return cnt[b]-cnt[a]});
+  var last=done.length?done[0].date:'';
+  if(!last&&PT.list.length)last=PT.list.map(function(p){return p.date}).sort().pop();
+  var days=last?Math.round((parse(iso(new Date()))-parse(last))/864e5):null;
+  return {nome:(c.name||'').trim().split(/\s+/)[0],n:done.length,services:ord.slice(0,3),days:days,loy:loy(c),studio:(S.settings.studioName||'').trim()};
+}
+function ptList(a){a=a.map(function(s){return s.toLowerCase()});return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1]}
+function ptAgo(d){
+  if(d==null||d<0)return '';
+  if(d<=14)return '';
+  if(d<60)return 'umas '+Math.round(d/7)+' semanas';
+  var m=Math.round(d/30);return m>=12?'mais de um ano':m+' meses';
+}
+function ptVars(cid,np){
+  var f=ptFacts(cid),sig=f.studio?'\n\n💅 '+f.studio:'',ago=ptAgo(f.days);
+  var fotos=np>1?'as fotos':'a foto', fotosN=np>1?np+' fotos':'uma foto';
+  var svc=f.services.length?' ('+ptList(f.services)+')':'';
+  var vezes=f.n>1?'Já foram '+f.n+' atendimentos juntas'+svc+'.':f.n===1?'Foi um atendimento'+svc+' e eu amei o resultado.':'';
+  var v1='Oi, '+f.nome+'! 💕\n\nEstava aqui olhando nossos trabalhos e separei '+(np?fotosN:'um carinho')+' pra você relembrar os momentos que passamos juntas ✨'+(vezes?'\n'+vezes:'')+(ago?'\n\nFaz '+ago+' que nos vimos, né? Que tal um visual novo? Me diz o melhor dia pra você que eu vejo um horário 💅':'\n\nFoi tão bom te receber! Quando quiser renovar o visual, é só me chamar 💅')+sig;
+  var v2='Oi, '+f.nome+'! Lembrei de você e juntei '+(np?fotos:'um carinho')+' do nosso histórico 💖'+(ago?'\nJá faz '+ago+'… bateu a saudade das unhas, hein? 😍':'')+'\nQuer marcar um novo horário? É só responder aqui!'+sig;
+  var l=f.loy,fid='';
+  if(l.avail>0)fid='\n\n🎁 E tem uma novidade boa: seu cartão fidelidade está completo e o prêmio está te esperando ('+(S.settings.loyaltyPrize||'prêmio')+')!';
+  else if(l.d>0)fid='\n\n🎁 Seu cartão fidelidade está em '+l.prog+' de '+l.n+' atendimentos — vai completando a cada visita!';
+  var v3='Oi, '+f.nome+', tudo bem? 🌸\n\nOlha só o que a gente já fez juntas'+(f.n>1?' em '+f.n+' atendimentos':'')+'! Fiz '+(np>1?'uma seleção das fotos':'uma seleção')+' pra você ver a sua evolução e relembrar cada momento 📸'+fid+'\n\nSe quiser repetir o que mais gostou ou testar algo diferente, me chama que a gente combina 💬'+sig;
+  return [v1,v2,v3];
+}
+var PT_VL=['💕 Relembre','⚡ Curta','🎁 Convite'];
+function portSheet(cid){
+  var c=clientById(cid);if(!c)return;
+  PT.cid=cid;PT.files=null;PT.key='';PT.vi=0;PT.col=true;
+  phForClient(cid).then(function(l){
+    PT.list=l;PT.sel=l.slice(0,4).map(function(_,i){return i});
+    phUrls();
+    var h='<h3>💌 Enviar portfólio para '+esc(c.name.split(/\s+/)[0])+'</h3>';
+    h+='<p class="note">Escolha as fotos, ajuste a mensagem e envie pelo WhatsApp. O texto usa só o que está registrado no app (atendimentos, serviços e datas).</p>';
+    if(l.length){
+      h+='<h2 style="margin-top:14px">Fotos <span id="pt_n"></span></h2><div class="phgrid">'+l.map(function(p,i){return '<button class="phth" type="button" data-act="ptTog" data-id="'+i+'" aria-pressed="false"><img alt="" src="'+phUrl(p.thumb)+'"><span class="ptck"></span><small>'+phFmt(p.date)+(p.caption?' · '+esc(p.caption):'')+'</small></button>'}).join('')+'</div>';
+      h+='<div class="chips" style="margin:12px 0 0"><button type="button" class="chip on" id="pt_col" data-act="ptCol" aria-pressed="true">🖼️ Juntar numa colagem</button></div><div id="pt_prev"></div>';
+    }else h+='<div class="empty">Esta cliente ainda não tem fotos. Dá para enviar só a mensagem, mas o portfólio fica bem mais bonito com fotos! Use "📸 Fotos dos atendimentos" na ficha.</div>';
+    h+='<h2>Mensagem</h2><div class="chips" style="margin:0 0 10px">'+PT_VL.map(function(t,i){return '<button type="button" class="chip'+(i===0?' on':'')+'" data-act="ptVar" data-id="'+i+'">'+t+'</button>'}).join('')+'</div>';
+    h+='<textarea id="pt_txt" style="min-height:230px"></textarea><p class="note">Pode editar o texto à vontade antes de enviar.</p>';
+    h+='<div class="stack" style="margin-top:6px"><button class="btn" data-act="ptShare">💬 Enviar pelo WhatsApp</button><button class="btn sec" data-act="ptWa">Só o texto (abrir conversa)</button>'+(l.length?'<button class="btn sec" data-act="ptSave">⬇️ Salvar fotos no aparelho</button>':'')+'<button class="btn sec" data-act="ptBack">Voltar para a ficha</button></div><div id="pt_st" class="note"></div>';
+    sheet(h);
+    PT.vars=ptVars(cid,PT.sel.length);ptSetText();ptRefresh();
+  }).catch(function(){PT.list=[];PT.sel=[];toast('Não consegui abrir as fotos');});
+}
+function ptSetText(){var t=document.getElementById('pt_txt');if(t)t.value=PT.vars[PT.vi]}
+function ptRefresh(){
+  document.querySelectorAll('.phth[data-act=ptTog]').forEach(function(b){var on=PT.sel.indexOf(+b.getAttribute('data-id'))>=0;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
+  var n=document.getElementById('pt_n');if(n)n.textContent='('+PT.sel.length+' de '+PT.list.length+' escolhida'+(PT.sel.length===1?'':'s')+')';
+  var cb=document.getElementById('pt_col');if(cb){cb.style.display=PT.sel.length>1?'':'none';cb.classList.toggle('on',PT.col);cb.setAttribute('aria-pressed',PT.col?'true':'false')}
+  PT.files=null;PT.key='';ptPrepare();
+}
+function ptCover(cx,im,x,y,w,h){
+  var iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,k=Math.max(w/iw,h/ih),sw=w/k,sh=h/k;
+  cx.save();cx.beginPath();cx.rect(x,y,w,h);cx.clip();cx.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,x,y,w,h);cx.restore();
+}
+function ptImg(b){return new Promise(function(res,rej){var u=URL.createObjectURL(b),im=new Image();im.onload=function(){URL.revokeObjectURL(u);res(im)};im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+function ptCollage(blobs,f){
+  return Promise.all(blobs.map(ptImg)).then(function(ims){
+    var n=ims.length,cols=n===1?1:(n<=4&&n!==3)?2:3,rows=Math.ceil(n/cols),W=1080,P=40,G=12,HD=170,FT=110;
+    var cw=Math.floor((W-2*P-G*(cols-1))/cols),ch=Math.round(cw*1.25),H=HD+rows*ch+(rows-1)*G+FT+P/2;
+    var cv=document.createElement('canvas');cv.width=W;cv.height=H;var cx=cv.getContext('2d');
+    var g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#2a1535');g.addColorStop(1,'#14101f');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+    cx.textAlign='center';cx.fillStyle='#f6c1d8';cx.font='700 58px Inter,-apple-system,Helvetica,Arial,sans-serif';
+    cx.fillText('Seus momentos, '+f.nome,W/2,100);
+    cx.fillStyle='#d6cde8';cx.font='400 30px Inter,-apple-system,Helvetica,Arial,sans-serif';
+    cx.fillText(n+' lembrança'+(n>1?'s':'')+' dos nossos atendimentos',W/2,148);
+    ims.forEach(function(im,i){
+      var r=Math.floor(i/cols),inRow=r===rows-1?n-r*cols:cols,off=(cols-inRow)*(cw+G)/2,col=i%cols;
+      var x=P+off+col*(cw+G),y=HD+r*(ch+G);
+      cx.save();cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,cw,ch,22);else cx.rect(x,y,cw,ch);cx.clip();ptCover(cx,im,x,y,cw,ch);cx.restore();
+    });
+    cx.fillStyle='#e879a9';cx.font='700 34px Inter,-apple-system,Helvetica,Arial,sans-serif';
+    cx.fillText('💅 '+(f.studio||'Volte logo!'),W/2,H-FT/2-P/4+16);
+    return new Promise(function(res,rej){cv.toBlob(function(b){b?res(b):rej(new Error('toBlob'))},'image/jpeg',0.88)});
+  });
+}
+function ptPrepare(){
+  var my=++PT.gen,st=document.getElementById('pt_prev');
+  var sel=PT.sel.slice().sort(function(a,b){return a-b}),blobs=sel.map(function(i){return PT.list[i].blob}),f=ptFacts(PT.cid);
+  if(!blobs.length){PT.files=[];PT.key='x';if(st)st.innerHTML='';return Promise.resolve([])}
+  var asCol=PT.col&&blobs.length>1;
+  if(st)st.innerHTML='<p class="note">Preparando imagem…</p>';
+  var p=asCol?ptCollage(blobs,f).then(function(b){return [new File([b],'portfolio-'+f.nome.toLowerCase().replace(/[^a-z0-9]/gi,'')+'.jpg',{type:'image/jpeg'})]}):Promise.resolve(blobs.map(function(b,i){return new File([b],'foto-'+(i+1)+'.jpg',{type:'image/jpeg'})}));
+  return p.then(function(files){
+    if(my!==PT.gen)return files;
+    PT.files=files;PT.key='ok';
+    var box=document.getElementById('pt_prev');
+    if(box){box.innerHTML=asCol?'<img id="pt_img" alt="Prévia da colagem" style="width:100%;border-radius:14px;margin-top:12px;display:block" src="'+phUrl(files[0])+'">':'<p class="note">Serão enviadas '+files.length+' foto'+(files.length>1?'s':'')+' separada'+(files.length>1?'s':'')+'.</p>'}
+    return files;
+  }).catch(function(){if(my===PT.gen){PT.files=[];PT.key='err';var b2=document.getElementById('pt_prev');if(b2)b2.innerHTML='<p class="note">Não consegui montar a colagem. Desmarque "Juntar numa colagem" para enviar as fotos separadas.</p>'}return []});
+}
+function ptText(){var t=document.getElementById('pt_txt');return t?t.value:''}
+function ptCopy(t){try{navigator.clipboard.writeText(t).catch(function(){})}catch(e){}}
+function ptDownload(files){
+  files.forEach(function(f,i){setTimeout(function(){var u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)},i*350)});
+}
+function ptSay(t){var s=document.getElementById('pt_st');if(s)s.textContent=t}
+function ptShare(){
+  var c=clientById(PT.cid),text=ptText().trim();if(!c)return;
+  if(!text){toast('Escreva uma mensagem');return}
+  var go=function(files){
+    if(!files.length){ptWaOpen(c,text);return}
+    var data={files:files,text:text};
+    var can=false;try{can=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:files}))}catch(e){}
+    if(!can){
+      ptCopy(text);ptDownload(files);window.open(waHref(c,text),'_blank');
+      ptSay('Este aparelho não envia foto direto. Abri a conversa com o texto e baixei as foto(s): toque em 📎 no WhatsApp e escolha-as na galeria.');return;
+    }
+    ptCopy(text);
+    navigator.share(data).then(function(){ptSay('✓ Enviado para o WhatsApp. Se o texto não aparecer junto da foto, ele já foi copiado: toque e segure na conversa e cole.')}).catch(function(e){if(e&&e.name==='AbortError')return;ptSay('Não consegui abrir o compartilhamento. O texto foi copiado; use "Salvar fotos" e anexe no WhatsApp.')});
+  };
+  if(PT.key==='ok'||PT.key==='x')go(PT.files||[]);else ptPrepare().then(go);
+}
+function ptWaOpen(c,text){
+  if(!waDigits(c.phone)){ptCopy(text);toast('Sem telefone cadastrado: texto copiado')}
+  window.open(waHref(c,text),'_blank');
+}
+function ptSave(){
+  var go=function(files){if(!files.length){toast('Escolha ao menos uma foto');return}ptDownload(files);ptSay('Foto(s) baixada(s). Procure em Arquivos/Downloads (ou Fotos) e anexe no WhatsApp.')};
+  if(PT.key==='ok')go(PT.files);else ptPrepare().then(go);
+}
 function waDigits(p){
   var d=(p||'').replace(/\D/g,'').replace(/^0+/,'');
   if(d.length===10||d.length===11)d='55'+d;
@@ -1095,6 +1229,14 @@ document.addEventListener('click',function(e){
     case 'closeSheet':closeSheet();break;
     case 'gallery':gallery(id);break;
     case 'phBack':clientDetail(id);break;
+    case 'portSheet':portSheet(id);break;
+    case 'ptTog':var ti=+id,pi=PT.sel.indexOf(ti);if(pi>=0)PT.sel.splice(pi,1);else if(PT.sel.length>=PT_MAX){toast('Máximo de '+PT_MAX+' fotos');break}else PT.sel.push(ti);PT.vars=ptVars(PT.cid,PT.sel.length);var tx=document.getElementById('pt_txt');if(tx&&!tx._ed)ptSetText();ptRefresh();break;
+    case 'ptCol':PT.col=!PT.col;ptRefresh();break;
+    case 'ptVar':PT.vi=+id;var sb=el.parentNode.children;for(var vi=0;vi<sb.length;vi++)sb[vi].classList.remove('on');el.classList.add('on');var tv=document.getElementById('pt_txt');if(tv)tv._ed=false;ptSetText();break;
+    case 'ptShare':ptShare();break;
+    case 'ptWa':var pc=clientById(PT.cid),pt=ptText().trim();if(pc&&pt)ptWaOpen(pc,pt);break;
+    case 'ptSave':ptSave();break;
+    case 'ptBack':clientDetail(PT.cid);break;
     case 'phOpen':PH.idx=+id;phLb();break;
     case 'phClose':phClose();break;
     case 'phPrev':phStep(-1);break;
