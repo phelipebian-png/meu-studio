@@ -1,4 +1,4 @@
-const C='studio-v15',F=['./','index.html','manifest.webmanifest','agendar/index.html','agendar/core.js','fonts/inter.woff2','fonts/fraunces.woff2','icon-180.png','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png'];
+const C='studio-v16',F=['./','index.html','manifest.webmanifest','agendar/index.html','agendar/core.js','fonts/inter.woff2','icon-180.png','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(Promise.all(F.map(u=>fetch(u,{cache:'reload'}).then(r=>r.ok?caches.open(C).then(c=>c.put(u,r)):0).catch(()=>0))));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
