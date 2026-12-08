@@ -122,6 +122,19 @@ a.btn{display:block;text-align:center;text-decoration:none;color:#fff}
 .usegrid span{font-size:15px}
 nav button span{position:relative}
 .dot{position:absolute;top:-2px;right:-6px;width:10px;height:10px;border-radius:50%;background:var(--bad);border:2px solid #0f0f14}
+
+.phgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.phth{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:12px;overflow:hidden;background:var(--card2);color:#fff}
+.phth img{width:100%;height:100%;object-fit:cover;display:block}
+.phth small{position:absolute;left:0;right:0;bottom:0;padding:14px 5px 4px;font-size:10px;line-height:1.2;background:linear-gradient(transparent,rgba(0,0,0,.75));text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.phgrid .empty{grid-column:1/-1}
+#phlb{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;color:#fff}
+.phbar{display:flex;justify-content:space-between;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 14px 8px}
+.phbar button{width:44px;height:44px;border-radius:50%;border:0;background:#2a2a35;color:#fff;font-size:18px}
+.phimg{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.phimg img{max-width:100%;max-height:100%;object-fit:contain}
+.phinfo{padding:10px 14px calc(14px + env(safe-area-inset-bottom));background:var(--card)}
+.phinfo .row{margin-top:10px}
 </style>
 </head>
 <body>
@@ -534,7 +547,7 @@ function collectSvcs(){
   S.services=out;save();return true;
 }
 function closeSheet(){collectSvcs();document.getElementById('sheetWrap').innerHTML='';if(sheetOpen){sheetOpen=false;try{history.back()}catch(e){}}}
-window.addEventListener('popstate',function(){if(sheetOpen){sheetOpen=false;collectSvcs();document.getElementById('sheetWrap').innerHTML=''}});
+window.addEventListener('popstate',function(){if(PH.lb){phClose(true);return}if(sheetOpen){sheetOpen=false;collectSvcs();document.getElementById('sheetWrap').innerHTML=''}});
 document.addEventListener('focusin',function(e){var t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&/Android/i.test(navigator.userAgent)){setTimeout(function(){try{t.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}},350)}});
 /* ---------- instalar app (Android/Chrome) ---------- */
 var instEv=null;
@@ -700,11 +713,116 @@ function clientDetail(id){
   h+=anr.length?anr.map(function(x){return '<div class="kv"><span>'+x[0]+'</span><b style="text-align:right;max-width:65%">'+esc(x[1])+'</b></div>'}).join(''):'<div class="kv"><span>Anamnese</span><b>vazia — toque em Editar</b></div>';
   if(c.notes)h+='<div class="kv"><span>Obs.</span><b>'+esc(c.notes)+'</b></div>';
   h+='</div><div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="newAppt" data-id="'+iso(new Date())+'" data-cid="'+id+'">Agendar</button><button class="btn sm sec" data-act="editClient" data-id="'+id+'">Editar</button></div>';
+  h+='<div class="stack" style="margin-bottom:10px"><button class="btn sec" data-act="gallery" data-id="'+id+'">📸 Fotos dos atendimentos <span id="phN"></span></button></div>';
   h+='<div class="stack"><button class="btn" data-act="msg" data-id="'+id+'" data-kind="'+(nextAppt(id)?'lembrete':'aniversario')+'">💬 Mensagens prontas (WhatsApp)</button></div>';
   h+='<h2>Histórico</h2>'+(hist.length?hist.map(function(a){return '<div class="kv"><span>'+a.date.split('-').reverse().join('/')+' · '+esc(a.service)+'</span><b>'+money(a.price)+' '+({agendado:'🕒',concluido:'✅',cancelado:'✖️'}[a.status])+'</b></div>'}).join(''):'<div class="empty">Sem histórico ainda.</div>');
   h+='<div class="stack" style="margin-top:12px"><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
   sheet(h);
+  phCount(id).then(function(n){var e=document.getElementById('phN');if(e&&n)e.textContent='('+n+')'}).catch(function(){});
 }
+/* ---------- portfólio de fotos por cliente (IndexedDB) ---------- */
+var PH={db:null,urls:[],list:[],cid:null,idx:0,delArm:false,lb:false};
+function phOpen(){
+  return new Promise(function(res,rej){
+    if(PH.db)return res(PH.db);
+    if(!window.indexedDB)return rej(new Error('sem IndexedDB'));
+    var r=indexedDB.open('studio-photos',1);
+    r.onupgradeneeded=function(){var s=r.result.createObjectStore('photos',{keyPath:'id'});s.createIndex('clientId','clientId')};
+    r.onsuccess=function(){PH.db=r.result;res(PH.db)};
+    r.onerror=function(){rej(r.error)};
+  });
+}
+function phTx(mode,fn){return phOpen().then(function(db){return new Promise(function(res,rej){var t=db.transaction('photos',mode),s=t.objectStore('photos'),out=fn(s);t.oncomplete=function(){res(out&&out.result!==undefined?out.result:undefined)};t.onerror=t.onabort=function(){rej(t.error)}})})}
+function phForClient(cid){return phTx('readonly',function(s){return s.index('clientId').getAll(cid)}).then(function(l){return (l||[]).sort(function(a,b){return (b.date+String(b.ts)).localeCompare(a.date+String(a.ts))})})}
+function phCount(cid){return phTx('readonly',function(s){return s.index('clientId').count(cid)})}
+function phDelClient(cid){
+  return phOpen().then(function(db){return new Promise(function(res){
+    var t=db.transaction('photos','readwrite'),s=t.objectStore('photos'),q=s.index('clientId').openKeyCursor(IDBKeyRange.only(cid));
+    q.onsuccess=function(){var c=q.result;if(c){s.delete(c.primaryKey);c.continue()}};
+    t.oncomplete=t.onerror=t.onabort=function(){res()};
+  })}).catch(function(){});
+}
+function phResize(file,max,q){
+  return new Promise(function(res,rej){
+    var u=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){
+      var w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,max/Math.max(w,h)),cw=Math.round(w*k),ch=Math.round(h*k);
+      var cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
+      var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cw,ch);cx.drawImage(im,0,0,cw,ch);
+      URL.revokeObjectURL(u);
+      cv.toBlob(function(b){b?res(b):rej(new Error('toBlob'))},'image/jpeg',q);
+    };
+    im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('img'))};
+    im.src=u;
+  });
+}
+function phUrls(){PH.urls.forEach(function(u){URL.revokeObjectURL(u)});PH.urls=[]}
+function phUrl(b){var u=URL.createObjectURL(b);PH.urls.push(u);return u}
+function phFmt(d){return d?d.split('-').reverse().join('/'):''}
+function gallery(cid){
+  var c=clientById(cid);if(!c)return;
+  PH.cid=cid;
+  var h='<h3>📸 Fotos de '+esc(c.name)+'</h3>';
+  h+='<div class="card"><label>Legenda / serviço (opcional)<input id="ph_cap" list="ph_dl" placeholder="Ex.: Alongamento, francesinha…"></label><datalist id="ph_dl">'+S.services.map(function(s){return '<option value="'+esc(s.name)+'">'}).join('')+'</datalist>';
+  h+='<label>Data<input id="ph_date" type="date" value="'+iso(new Date())+'"></label>';
+  h+='<div class="stack"><label class="btn" for="ph_cam" style="text-align:center;margin:0">📷 Tirar foto agora</label><label class="btn sec" for="ph_gal" style="text-align:center;margin:0">🖼️ Escolher da galeria</label></div>';
+  h+='<input id="ph_cam" type="file" accept="image/*" capture="environment" hidden><input id="ph_gal" type="file" accept="image/*" multiple hidden></div>';
+  h+='<div id="ph_grid" class="phgrid"><div class="empty">Carregando…</div></div><div id="ph_st" class="note"></div>';
+  h+='<div class="stack" style="margin-top:12px"><button class="btn sec" data-act="phBack" data-id="'+cid+'">Voltar para a ficha</button></div>';
+  sheet(h);phRender();
+}
+function phRender(){
+  var g=document.getElementById('ph_grid');if(!g)return;
+  phForClient(PH.cid).then(function(l){
+    PH.list=l;phUrls();g=document.getElementById('ph_grid');if(!g)return;
+    g.innerHTML=l.length?l.map(function(p,i){return '<button class="phth" data-act="phOpen" data-id="'+i+'" aria-label="Abrir foto"><img alt="" src="'+phUrl(p.thumb)+'"><small>'+phFmt(p.date)+(p.caption?' · '+esc(p.caption):'')+'</small></button>'}).join(''):'<div class="empty">Nenhuma foto ainda. Tire a primeira!</div>';
+  }).catch(function(){g=document.getElementById('ph_grid');if(g)g.innerHTML='<div class="empty">Este navegador não deixou guardar fotos. Abra pelo ícone da tela de início.</div>'});
+}
+function phAdd(files){
+  files=Array.prototype.slice.call(files||[]);if(!files.length)return;
+  var st=document.getElementById('ph_st'),cap=(document.getElementById('ph_cap')||{}).value||'',date=(document.getElementById('ph_date')||{}).value||iso(new Date()),cid=PH.cid,n=0,bad=0;
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  function one(i){
+    if(i>=files.length){
+      var s2=document.getElementById('ph_st');if(s2)s2.textContent='';
+      toast(bad?(n+' salva(s), '+bad+' com erro'):(n>1?n+' fotos salvas ✓':'Foto salva ✓'));phRender();return;
+    }
+    var s1=document.getElementById('ph_st');if(s1)s1.textContent='Salvando foto '+(i+1)+' de '+files.length+'…';
+    Promise.all([phResize(files[i],1280,0.8),phResize(files[i],320,0.7)]).then(function(r){
+      return phTx('readwrite',function(s){s.put({id:uid(),clientId:cid,date:date,caption:cap.trim(),ts:Date.now()+i,blob:r[0],thumb:r[1]})});
+    }).then(function(){n++}).catch(function(){bad++}).then(function(){one(i+1)});
+  }
+  one(0);
+}
+function phLb(){
+  var p=PH.list[PH.idx];if(!p)return phClose();
+  var w=document.getElementById('phlb');
+  if(!w){w=document.createElement('div');w.id='phlb';document.body.appendChild(w)}
+  if(w._u)URL.revokeObjectURL(w._u);w._u=URL.createObjectURL(p.blob);
+  PH.delArm=false;
+  w.innerHTML='<div class="phbar"><span>'+(PH.idx+1)+' / '+PH.list.length+'</span><button data-act="phClose" aria-label="Fechar">✕</button></div><div class="phimg"><img alt="" src="'+w._u+'"></div><div class="phinfo"><div class="note">'+phFmt(p.date)+'</div><input id="ph_ecap" value="'+esc(p.caption||'')+'" placeholder="Legenda / serviço"><div class="row"><button class="btn sm sec" data-act="phPrev"'+(PH.idx?'':' disabled')+'>‹</button><button class="btn sm sec" data-act="phNext"'+(PH.idx<PH.list.length-1?'':' disabled')+'>›</button><button class="btn sm bad" data-act="phDel">🗑 Excluir</button></div></div>';
+  if(!PH.lb){PH.lb=true;try{history.pushState({lb:1},'')}catch(e){}}
+}
+function phSaveCap(){
+  var i=document.getElementById('ph_ecap'),p=PH.list[PH.idx];if(!i||!p)return;
+  var v=i.value.trim();if(v===(p.caption||''))return;
+  p.caption=v;phTx('readwrite',function(s){s.put(p)}).then(function(){phRender()});
+}
+function phClose(fromPop){
+  phSaveCap();
+  var w=document.getElementById('phlb');if(w){if(w._u)URL.revokeObjectURL(w._u);w.remove()}
+  if(PH.lb){PH.lb=false;if(!fromPop){try{history.back()}catch(e){}}}
+}
+function phStep(d){phSaveCap();var n=PH.idx+d;if(n<0||n>=PH.list.length)return;PH.idx=n;phLb()}
+function phDelete(){
+  var p=PH.list[PH.idx];if(!p)return;
+  if(!PH.delArm){PH.delArm=true;var b=document.querySelector('#phlb [data-act=phDel]');if(b)b.textContent='Toque de novo para excluir';return}
+  phTx('readwrite',function(s){s.delete(p.id)}).then(function(){
+    PH.list.splice(PH.idx,1);toast('Foto excluída');phRender();
+    if(!PH.list.length)phClose();else{PH.idx=Math.min(PH.idx,PH.list.length-1);phLb()}
+  });
+}
+document.addEventListener('change',function(e){var t=e.target;if(t&&(t.id==='ph_cam'||t.id==='ph_gal')){var f=t.files;phAdd(f);setTimeout(function(){t.value=''},0)}});
 function waDigits(p){
   var d=(p||'').replace(/\D/g,'').replace(/^0+/,'');
   if(d.length===10||d.length===11)d='55'+d;
@@ -764,7 +882,7 @@ function settings(){
   h+='<h2>Mensagens prontas</h2><p class="note">'+tplHelp()+' Tudo é salvo automaticamente ao digitar.</p>'+Object.keys(TPL_LABELS).map(function(k){return '<label>'+TPL_LABELS[k]+'<textarea data-tpl="'+k+'" style="min-height:130px">'+esc(S.templates[k])+'</textarea></label>'}).join('');
   if(!isStandalone())h+='<h2>Instalar o app</h2><p class="note">No Android (Chrome), instale para abrir direto da tela inicial, sem barra do navegador. No iPhone: Compartilhar &gt; Adicionar à Tela de Início.</p><div class="stack"><button class="btn" data-act="install">📲 Instalar app</button></div>';
   h+='<h2>Versão do app</h2><p class="note">Você está na versão <b>'+APP_VERSION+'</b>. Se uma novidade não apareceu, toque abaixo. Seus dados não são apagados.</p><div class="stack"><button class="btn sec" data-act="checkUpdate">🔄 Buscar atualização</button></div>';
-  h+='<h2>Backup dos dados</h2><p class="note">Seus dados ficam só neste aparelho (inclui seus serviços e valores). Abra sempre pelo ícone da tela de início, para não separar os dados. Copie o backup de vez em quando e guarde no WhatsApp ou Notas.'+(memoryOnly?' <b style="color:var(--warn)">Atenção: este navegador não está guardando dados agora.</b>':'')+'</p>';
+  h+='<h2>Backup dos dados</h2><p class="note">Seus dados ficam só neste aparelho (inclui seus serviços e valores). Abra sempre pelo ícone da tela de início, para não separar os dados. Copie o backup de vez em quando e guarde no WhatsApp ou Notas. <b>As fotos dos clientes não entram neste backup</b> (são pesadas demais para texto): elas ficam guardadas só neste aparelho.'+(memoryOnly?' <b style="color:var(--warn)">Atenção: este navegador não está guardando dados agora.</b>':'')+'</p>';
   h+='<div class="stack"><button class="btn sec" data-act="backup">Copiar backup</button><label>Restaurar: cole o backup aqui<textarea id="restoreTxt" placeholder="Cole o texto do backup"></textarea></label><button class="btn sec" data-act="restore">Restaurar backup</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
   sheet(h);
 }
@@ -877,6 +995,13 @@ document.addEventListener('click',function(e){
   switch(act){
     case 'tab':view=id;render();window.scrollTo(0,0);break;
     case 'closeSheet':closeSheet();break;
+    case 'gallery':gallery(id);break;
+    case 'phBack':clientDetail(id);break;
+    case 'phOpen':PH.idx=+id;phLb();break;
+    case 'phClose':phClose();break;
+    case 'phPrev':phStep(-1);break;
+    case 'phNext':phStep(1);break;
+    case 'phDel':phDelete();break;
     case 'yes':if(sheetCb){var f=sheetCb;sheetCb=null;f()}break;
     case 'chip':var sib=el.parentNode.children;for(var i=0;i<sib.length;i++)sib[i].classList.remove('on');el.classList.add('on');break;
     case 'calPrev':calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1);render();break;
@@ -901,7 +1026,7 @@ document.addEventListener('click',function(e){
     case 'newClient':clientForm();break;
     case 'editClient':clientForm(id);break;
     case 'saveClient':saveClient(id);break;
-    case 'delClient':ask('Excluir esta cliente? Os atendimentos dela continuam na agenda.',function(){S.clients=S.clients.filter(function(x){return x.id!==id});save();closeSheet();render()});break;
+    case 'delClient':ask('Excluir esta cliente? As fotos dela também serão apagadas. Os atendimentos continuam na agenda.',function(){S.clients=S.clients.filter(function(x){return x.id!==id});save();phDelClient(id);closeSheet();render()});break;
     case 'newCash':cashForm(id);break;
     case 'cash':cashForm(null,id);break;
     case 'dismissAlert':document.getElementById('alertBar').innerHTML='';break;
