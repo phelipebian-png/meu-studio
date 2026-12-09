@@ -306,8 +306,9 @@ function ensureStock(){
   if(!Array.isArray(S.stock))S.stock=[];
   if(!Array.isArray(S.stockLog))S.stockLog=[];
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
+  S.stock.forEach(function(i){if(i.track==null)i.track=true});
 }
-var APP_VERSION='v21';
+var APP_VERSION='v22';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(sv.ret==null)sv.ret=DEFRET[sv.name]||0;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
@@ -431,7 +432,7 @@ function num(v){return +String(v).replace(',','.')||0}
 function r3(n){return Math.round(n*1000)/1000}
 function fq(n,u){return (+n||0).toLocaleString('pt-BR',{maximumFractionDigits:2})+' '+u}
 function itemById(id){return S.stock.filter(function(i){return i.id===id})[0]}
-function isLow(it){return (+it.qty||0)<=(+it.min||0)}
+function isLow(it){return it.track!==false&&(+it.qty||0)<=(+it.min||0)}
 function lowItems(){return S.stock.filter(isLow).sort(function(a,b){return a.name.localeCompare(b.name,'pt-BR')})}
 function logStock(it,delta,reason,aid){
   S.stockLog.unshift({id:uid(),ts:Date.now(),itemId:it.id,name:it.name,unit:it.unit,delta:r3(delta),after:it.qty,reason:reason,apptId:aid||''});
@@ -446,6 +447,7 @@ function debitStock(a){
   if(!s||!s.uses)return 0;
   s.uses.forEach(function(u){
     var it=itemById(u.itemId); if(!it||!(u.qty>0))return;
+    if(it.track===false){a.stockUsed.push({itemId:it.id,qty:u.qty,cost:it.cost||0,nt:1});return}
     var d=Math.min(it.qty,u.qty); if(d<u.qty)short++;
     if(d<=0)return;
     it.qty=r3(it.qty-d); a.stockUsed.push({itemId:it.id,qty:d,cost:it.cost||0});
@@ -455,7 +457,7 @@ function debitStock(a){
   return short;
 }
 function refundStock(a){
-  (a.stockUsed||[]).forEach(function(u){var it=itemById(u.itemId);if(!it)return;it.qty=r3(it.qty+u.qty);logStock(it,u.qty,'Devolvido (atendimento reaberto ou excluído)',a.id)});
+  (a.stockUsed||[]).forEach(function(u){var it=itemById(u.itemId);if(!it||u.nt)return;it.qty=r3(it.qty+u.qty);logStock(it,u.qty,'Devolvido (atendimento reaberto ou excluído)',a.id)});
   a.stockUsed=[];a.matCost=0;
 }
 function svcCost(sv){return (sv.uses||[]).reduce(function(c,u){var it=itemById(u.itemId);return c+(it&&it.cost?it.cost*u.qty:0)},0)}
@@ -471,10 +473,12 @@ function vEstoque(){
   var low=lowItems().length;
   var h=lowCard(true);
   h+='<div class="row"><div class="stat"><span>Itens cadastrados</span><b>'+S.stock.length+'</b></div><div class="stat"><span>Hora de comprar</span><b style="color:'+(low?'var(--warn)':'var(--ok)')+'">'+low+'</b></div></div>';
+  h+=presetCard();
   h+='<h2>Meu estoque</h2>';
   var list=S.stock.slice().sort(function(a,b){return (isLow(b)-isLow(a))||a.name.localeCompare(b.name,'pt-BR')});
   h+=list.length?list.map(function(i){
     var lw=isLow(i);
+    if(i.track===false)return '<button class="item" data-act="stockItem" data-id="'+i.id+'"><div class="m"><b>'+esc(i.name)+'</b><small>sem controle de quantidade'+(i.cost?' · '+money(i.cost)+'/'+esc(i.unit):'')+'</small></div><div class="r"><span class="badge">Só custo</span></div></button>';
     return '<button class="item" data-act="stockItem" data-id="'+i.id+'"><div class="m"><b>'+esc(i.name)+'</b><small>mínimo '+esc(fq(i.min,i.unit))+(i.cost?' · '+money(i.cost)+'/'+esc(i.unit):'')+'</small></div><div class="r">'+esc(fq(i.qty,i.unit))+'<br><span class="badge '+(lw?'bad':'ok')+'">'+(i.qty<=0?'Acabou':lw?'Comprar':'OK')+'</span></div></button>';
   }).join(''):'<div class="empty">Nenhum item ainda.<br>Toque no + para cadastrar o primeiro.</div>';
   h+='<h2>Consumo por procedimento</h2><p class="note">Toque num procedimento e diga quanto de cada item ele usa. Quando você concluir o atendimento na agenda, o estoque é debitado sozinho. Em cada procedimento aparece o custo do material em reais e quanto sobra do valor cobrado.</p>';
@@ -496,8 +500,9 @@ function stockForm(id){
   var h='<h3>'+(it?'Editar item':'Novo item do estoque')+'</h3>';
   h+='<label>Nome do item<input id="s_name" value="'+esc(it?it.name:'')+'" placeholder="Ex.: Massa de modelar unha"></label>';
   h+='<label>Unidade de medida'+chipsHtml('s_unit',units,it?it.unit:'g')+'</label>';
-  if(!it)h+='<label>Quantidade que tenho agora<input id="s_qty" type="number" inputmode="decimal" step="any" placeholder="Ex.: 100"></label>';
-  h+='<label>Estoque mínimo (obrigatório) — o app avisa quando chegar nesse valor<input id="s_min" type="number" inputmode="decimal" step="any" value="'+(it?it.min:'')+'" placeholder="Ex.: 20"></label>';
+  h+='<label>Controle de quantidade'+chipsHtml('s_track',['Controlar quantidade','Só custo (sem estoque)'],it&&it.track===false?'Só custo (sem estoque)':'Controlar quantidade')+'</label><p class="note">"Só custo" entra no custo de material e na margem, mas não dá baixa nem avisa de compra. Dá para começar a controlar depois.</p>';
+  if(!it||it.track===false)h+='<label>Quantidade que tenho agora (só se for controlar)<input id="s_qty" type="number" inputmode="decimal" step="any" placeholder="Ex.: 100"></label>';
+  h+='<label>Estoque mínimo (obrigatório se controlar) — o app avisa quando chegar nesse valor<input id="s_min" type="number" inputmode="decimal" step="any" value="'+(it?it.min:'')+'" placeholder="Ex.: 20"></label>';
   var pp=it?(it.packPrice!=null?it.packPrice:it.cost||''):'', pq=it?(it.packPrice!=null?it.packQty:(it.cost?1:'')):'';
   h+='<h2>Custo de aquisição (opcional)</h2><p class="note">Quanto você paga na mercadoria. Ex.: pote de 100 g custa R$ 50. O app calcula o custo por unidade sozinho.</p>';
   h+='<div class="row"><label>Preço pago (R$)<input id="s_pp" type="number" inputmode="decimal" step="any" value="'+pp+'" placeholder="Ex.: 50"></label><label>Quantidade da embalagem<input id="s_pq" type="number" inputmode="decimal" step="any" value="'+pq+'" placeholder="Ex.: 100"></label></div><p class="note" id="s_calc" style="color:var(--ok);font-weight:600"></p>';
@@ -514,14 +519,25 @@ document.addEventListener('input',function(e){if(e.target.id==='s_pp'||e.target.
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#s_unit'))setTimeout(calcNote,0)});
 function saveStock(id){
   var name=val('s_name').trim(); if(!name){toast('Digite o nome do item');return}
-  if(val('s_min')===''){toast('Informe o estoque mínimo');return}
-  var it=id?itemById(id):{id:uid(),qty:0};
+  var tr=chipVal('s_track')!=='Só custo (sem estoque)';
+  if(tr&&val('s_min')===''){toast('Informe o estoque mínimo');return}
+  var it=id?itemById(id):{id:uid(),qty:0}, wasNT=!!(id&&it&&it.track===false);
+  it.track=tr;
   it.name=name;it.unit=chipVal('s_unit')||'un';it.min=Math.max(0,num(val('s_min')));var pp=Math.max(0,num(val('s_pp'))),pq=num(val('s_pq'));if(!(pq>0))pq=1;it.packPrice=pp;it.packQty=pq;it.cost=pp>0?pp/pq:0;
-  if(!id){it.qty=Math.max(0,r3(num(val('s_qty'))));S.stock.push(it);if(it.qty>0)logStock(it,it.qty,'Estoque inicial')}
+  if(!id){it.qty=tr?Math.max(0,r3(num(val('s_qty')))):0;S.stock.push(it);if(tr&&it.qty>0)logStock(it,it.qty,'Estoque inicial')}
+  else if(wasNT&&tr){it.qty=Math.max(0,r3(num(val('s_qty'))));if(it.qty>0)logStock(it,it.qty,'Começou a controlar a quantidade')}
   save();closeSheet();render();toast('Item salvo');
 }
 function stockDetail(id){
   var it=itemById(id); if(!it)return;
+  if(it.track===false){
+    var hn='<h3>'+esc(it.name)+' <span class="badge">Só custo</span></h3><div class="card">';
+    hn+='<div class="kv"><span>Quantidade</span><b>não controlada</b></div>';
+    if(it.cost)hn+='<div class="kv"><span>Custo por '+esc(it.unit)+'</span><b>'+money(it.cost)+'</b></div>'+(it.packPrice>0&&it.packQty>0?'<div class="kv"><span>Embalagem</span><b>'+money(it.packPrice)+' por '+esc(fq(it.packQty,it.unit))+'</b></div>':'');
+    hn+='</div><p class="note">Este item só entra no custo de material dos atendimentos. Para atualizar o preço ou começar a controlar a quantidade, toque em Editar.</p>';
+    hn+='<div class="stack"><button class="btn sec" data-act="editStock" data-id="'+id+'">Editar preço, unidade ou controle</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
+    sheet(hn);return;
+  }
   var lw=isLow(it), hist=S.stockLog.filter(function(l){return l.itemId===id}).slice(0,10);
   var h='<h3>'+esc(it.name)+' <span class="badge '+(lw?'bad':'ok')+'">'+(it.qty<=0?'Acabou':lw?'Hora de comprar':'OK')+'</span></h3><div class="card">';
   h+='<div class="kv"><span>Quantidade atual</span><b>'+esc(fq(it.qty,it.unit))+'</b></div><div class="kv"><span>Estoque mínimo</span><b>'+esc(fq(it.min,it.unit))+'</b></div>';
@@ -562,6 +578,45 @@ function saveUse(sid){
   var sv=S.services.filter(function(x){return x.id===sid})[0]; if(!sv)return;
   var out=[]; document.querySelectorAll('.su').forEach(function(inp){var q=num(inp.value);if(q>0)out.push({itemId:inp.getAttribute('data-iid'),qty:q})});
   sv.uses=out;save();closeSheet();render();toast('Consumo salvo');
+}
+
+/* ---------- materiais padrão da Ana (pesquisa + preços informados) ---------- */
+var PRESET_ITEMS=[
+ ['Primer Ácido (Bluwe 11 ml)','ml',60,11],['Adesivador (Bluwe 11 ml)','ml',60,11],['Capa Base Flex (Bluwe 11 ml)','ml',60,11],['Top Coat Clear (Bluwe 11 ml)','ml',60,11],
+ ['Gel construtor UZE 25 g','g',70,25],['Esmalte gel Helen Color 15 ml','ml',20,15],
+ ['Esmalte convencional Colorama 8 ml','ml',16.9,8],['Acetona Cinco 100 ml','ml',18,100],['Base Impala Casco de Cavalo 7,5 ml','ml',14.9,7.5],['Finalizador Risqué Diamond Gel 9,5 ml','ml',14.65,9.5],['Secante Risqué Care 8 ml','ml',19,8],
+ ['Óleo CutiNutri Bluwe 30 ml','ml',60,30],['Amaciante de cutículas Repos 150 ml','ml',22,150],['Papel toalha (58 panos)','un',22,58],['Algodão 100 g','g',22,100],['Talco Johnson\'s 100 g','g',62,100],
+ ['Lixa bumerangue (kit 10)','un',42,10],['Lixa reta (kit 10)','un',23.57,10],['Luva nitrílica (caixa 100)','un',40,100],['Máscara Descarpack (50)','un',20,50]
+];
+var P_KIT=[['Primer Ácido (Bluwe 11 ml)',0.3],['Adesivador (Bluwe 11 ml)',0.3],['Capa Base Flex (Bluwe 11 ml)',0.3],['Top Coat Clear (Bluwe 11 ml)',0.3]];
+var P_GEN=[['Óleo CutiNutri Bluwe 30 ml',0.4],['Amaciante de cutículas Repos 150 ml',0.8],['Papel toalha (58 panos)',1],['Algodão 100 g',0.5],['Talco Johnson\'s 100 g',1],['Lixa bumerangue (kit 10)',1/5.5],['Lixa reta (kit 10)',1/5.5],['Luva nitrílica (caixa 100)',2],['Máscara Descarpack (50)',1]];
+var PRESET_SVC=[
+ {names:['Alongamento (gel/fibra)','Alongamento'],dur:150,uses:P_KIT.concat([['Gel construtor UZE 25 g',1],['Esmalte gel Helen Color 15 ml',0.4]],P_GEN)},
+ {names:['Banho de gel'],dur:90,uses:P_KIT.concat([['Gel construtor UZE 25 g',1],['Esmalte gel Helen Color 15 ml',0.4]],P_GEN)},
+ {names:['Esmaltação em gel'],dur:60,uses:P_KIT.concat([['Esmalte gel Helen Color 15 ml',0.4]],P_GEN)},
+ {names:['Tradicional','Manicure'],dur:45,uses:[['Esmalte convencional Colorama 8 ml',0.6],['Acetona Cinco 100 ml',5],['Base Impala Casco de Cavalo 7,5 ml',0.3],['Finalizador Risqué Diamond Gel 9,5 ml',0.3],['Secante Risqué Care 8 ml',0.3]].concat(P_GEN)}
+];
+function presetDone(){return PRESET_ITEMS.every(function(p){return S.stock.some(function(i){return i.name===p[0]})})}
+function presetCard(){
+  if(presetDone())return '<div class="card"><b>✅ Materiais da Ana já carregados</b><div class="note" style="margin-top:4px">Os consumos de Alongamento, Banho de gel, Esmaltação em gel e Tradicional estão nos procedimentos abaixo.</div></div>';
+  return '<div class="card"><b>📦 Materiais e custos da Ana</b><div class="note" style="margin:4px 0 10px">Carrega os 20 materiais dela (kit Bluwe, gel construtor, esmaltes, lixas, luvas…) com preço e consumo por atendimento. Nada é apagado. Os itens entram como "só custo" por enquanto; é só trocar para controlar a quantidade quando ela pesar os frascos.</div><button class="btn" data-act="loadPreset">Carregar materiais da Ana</button></div>';
+}
+function loadPreset(){
+  var added=0;
+  PRESET_ITEMS.forEach(function(p){
+    if(S.stock.some(function(i){return i.name===p[0]}))return;
+    S.stock.push({id:uid(),name:p[0],unit:p[1],qty:0,min:0,track:false,packPrice:p[2],packQty:p[3],cost:p[2]/p[3]});added++;
+  });
+  var created=[];
+  PRESET_SVC.forEach(function(ps){
+    var sv=null;ps.names.forEach(function(n){if(!sv)sv=S.services.filter(function(x){return x.name===n})[0]});
+    if(!sv){sv={id:uid(),name:ps.names[0],price:0,dur:ps.dur,color:PALETTE[S.services.length%PALETTE.length],ret:0,uses:[]};S.services.push(sv);created.push(sv.name)}
+    var ids={};ps.uses.forEach(function(u){var it=S.stock.filter(function(i){return i.name===u[0]})[0];if(it)ids[it.id]=u[1]});
+    sv.uses=(sv.uses||[]).filter(function(u){return !(u.itemId in ids)});
+    Object.keys(ids).forEach(function(k){sv.uses.push({itemId:k,qty:Math.round(ids[k]*1000)/1000})});
+  });
+  save();closeSheet();render();
+  toast(added+' itens carregados'+(created.length?' · defina o preço de: '+created.join(', '):''));
 }
 function shoppingText(){
   return '🛒 Lista de compras\n'+lowItems().map(function(i){return '• '+i.name+' (tenho '+fq(i.qty,i.unit)+', mínimo '+fq(i.min,i.unit)+')'}).join('\n');
@@ -1739,6 +1794,7 @@ document.addEventListener('click',function(e){
     case 'saveMove':saveMove(id,el.getAttribute('data-kind'));break;
     case 'svcUse':svcUseSheet(id);break;
     case 'saveUse':saveUse(id);break;
+    case 'loadPreset':ask('Carregar os 20 materiais da Ana e os consumos dos procedimentos? Nada do que já existe é apagado.',loadPreset);break;
     case 'copyList':
       var lt=shoppingText();
       try{navigator.clipboard.writeText(lt).then(function(){toast('Lista copiada!')},function(){toast('Não consegui copiar')})}catch(er){toast('Não consegui copiar')}
