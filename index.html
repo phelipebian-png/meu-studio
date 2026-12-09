@@ -254,7 +254,7 @@ details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
 details.svcrow .sname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 details.svcrow .smeta{font-size:12px;color:var(--mut);white-space:nowrap}
 details.svcrow .sdot{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.25)}
-.fxrow{display:grid;grid-template-columns:1fr 110px 44px;gap:8px;margin-bottom:8px;align-items:center}
+.fxrow{display:grid;grid-template-columns:1fr 92px 64px 44px;gap:8px;margin-bottom:8px;align-items:center}
 .fxrow input{margin:0}.fxrow button{height:46px;background:#3a1d1d;color:var(--bad);border:1px solid #5a2222;border-radius:12px}
 .bar{height:6px;background:var(--card2);border-radius:9px;margin-top:5px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:9px;background:var(--g)}
@@ -308,7 +308,7 @@ function ensureStock(){
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
   S.stock.forEach(function(i){if(i.track==null)i.track=true});
 }
-var APP_VERSION='v22';
+var APP_VERSION='v23';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(sv.ret==null)sv.ret=DEFRET[sv.name]||0;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
@@ -1246,7 +1246,7 @@ function settings(){
   h+=acc('dep','Sinal e faltas',cfgSum('dep'),'<p class="note">O sinal garante o horário. O app sugere pedir sinal de cliente nova, de quem já faltou e de serviço longo.</p><label>Sua chave Pix (vai na mensagem de sinal)<input data-set="pixKey" value="'+esc(st.pixKey)+'" placeholder="CPF, e-mail, telefone ou chave aleatória"></label><label>Sinal sugerido (% do valor do serviço)<input type="number" inputmode="decimal" data-set="depPct" value="'+st.depPct+'"></label><label>Regra de cancelamento (vai na mensagem de sinal)<textarea data-set="policy" style="min-height:90px">'+esc(st.policy)+'</textarea></label>');
   h+=acc('ret','Hora de voltar',cfgSum('ret'),'<label>Chamar de volta quem está sem vir há (dias)<input type="number" inputmode="numeric" data-set="awayDays" value="'+st.awayDays+'"></label><p class="note">Para serviços com prazo de manutenção (ex.: alongamento, 21 dias), ajuste o campo “Voltar em (dias)” em Meus serviços.</p>');
   h+=acc('ref','Indicações',cfgSum('ref'),'<label>A cada quantas amigas indicadas ela ganha o prêmio<input type="number" inputmode="numeric" data-set="refN" value="'+st.refN+'"></label><label>Prêmio da indicação<input data-set="refPrize" value="'+esc(st.refPrize)+'"></label>');
-  h+=acc('fix','Despesas fixas do mês',cfgSum('fix'),'<p class="note">Aluguel, MEI, internet, produtos de uso mensal… Entram no “Lucro real do mês” do Caixa. Não lance de novo como saída.</p><div id="fixed">'+S.fixed.map(fixRow).join('')+'</div><div class="stack"><button class="btn sm sec" data-act="addFix">+ Despesa fixa</button></div>');
+  h+=acc('fix','Despesas fixas do mês',cfgSum('fix'),'<p class="note">Aluguel, MEI, internet, produtos de uso mensal… Entram no “Lucro real do mês” do Caixa. Não lance de novo como saída. Na última coluna, ponha de quantos em quantos meses você paga (vazio = todo mês). Ex.: R$ 90 a cada 6 meses entra como R$ 15 por mês.</p><div id="fixed">'+S.fixed.map(fixRow).join('')+'</div><div class="stack"><button class="btn sm sec" data-act="addFix">+ Despesa fixa</button>'+(fixPresetMissing()?'<button class="btn sm" data-act="loadFix">Carregar despesas da Ana</button>':'')+'</div><p class="note">Total por mês: <b>'+money(fixedTotal())+'</b></p>');
   h+=acc('tpl','Mensagens prontas',cfgSum('tpl'),'<p class="note">'+tplHelp()+'</p>'+Object.keys(TPL_LABELS).map(function(k){return '<label>'+TPL_LABELS[k]+'<textarea data-tpl="'+k+'" style="min-height:130px">'+esc(S.templates[k])+'</textarea></label>'}).join(''));
   if(!isStandalone())h+=acc('ins','Instalar o app','','<p class="note">No Android (Chrome), instale para abrir direto da tela inicial, sem barra do navegador. No iPhone: Compartilhar &gt; Adicionar à Tela de Início.</p><div class="stack"><button class="btn" data-act="install">📲 Instalar app</button></div>');
   h+=acc('ver','Versão do app',cfgSum('ver'),'<p class="note">Você está na versão <b>'+APP_VERSION+'</b>. Se uma novidade não apareceu, toque abaixo. Seus dados não são apagados.</p><div class="stack"><button class="btn sec" data-act="checkUpdate">🔄 Buscar atualização</button></div>');
@@ -1283,7 +1283,7 @@ function cfgSum(id){
     case 'dep':return st.depPct+'% de sinal';
     case 'ret':return st.awayDays+' dias';
     case 'ref':return 'a cada '+st.refN;
-    case 'fix':n=S.fixed.length;var t=S.fixed.reduce(function(a,f){return a+(+f.amount||0)},0);return n?n+' · R$ '+t.toLocaleString('pt-BR',{maximumFractionDigits:2}):'nenhuma';
+    case 'fix':n=S.fixed.length;var t=fixedTotal();return n?n+' · R$ '+t.toLocaleString('pt-BR',{maximumFractionDigits:2}):'nenhuma';
     case 'tpl':return Object.keys(TPL_LABELS).length+' modelos';
     case 'ver':return APP_VERSION;
   }return ''}
@@ -1556,13 +1556,19 @@ function todoCards(){
   return h;
 }
 /* despesas fixas e lucro */
-function fixRow(f){return '<div class="fxrow" data-fid="'+f.id+'"><input class="fn" value="'+esc(f.name)+'" placeholder="Ex.: Aluguel"><input class="fv" type="number" inputmode="decimal" step="0.01" value="'+(f.amount||'')+'" placeholder="R$"><button data-act="rmFix">✕</button></div>'}
+function fixRow(f){return '<div class="fxrow" data-fid="'+f.id+'"><input class="fn" value="'+esc(f.name)+'" placeholder="Ex.: Aluguel"><input class="fv" type="number" inputmode="decimal" step="0.01" value="'+(f.amount||'')+'" placeholder="R$"><input class="fe" type="number" inputmode="numeric" step="1" min="1" value="'+(f.every>1?f.every:'')+'" placeholder="1"><button data-act="rmFix">✕</button></div>'}
 function collectFixed(){
   var box=document.getElementById('fixed');if(!box)return;
-  var out=[];box.querySelectorAll('.fxrow').forEach(function(r){var n=r.querySelector('.fn').value.trim(),v=num(r.querySelector('.fv').value);if(n||v>0)out.push({id:r.getAttribute('data-fid'),name:n,amount:v})});
+  var out=[];box.querySelectorAll('.fxrow').forEach(function(r){var n=r.querySelector('.fn').value.trim(),v=num(r.querySelector('.fv').value);if(n||v>0)out.push({id:r.getAttribute('data-fid'),name:n,amount:v,every:Math.max(1,parseInt(r.querySelector('.fe').value,10)||1)})});
   S.fixed=out;save();
 }
-function fixedTotal(){return S.fixed.reduce(function(s,f){return s+(+f.amount||0)},0)}
+var PRESET_FIX=[['Aluguel',250,1],['Plano de celular',74,1],['Amolar os alicates',20,6],['Trocar as brocas da retífica',90,6]];
+function fixPresetMissing(){return PRESET_FIX.some(function(p){return !S.fixed.some(function(f){return f.name===p[0]})})}
+function loadFix(){
+  PRESET_FIX.forEach(function(p){if(!S.fixed.some(function(f){return f.name===p[0]}))S.fixed.push({id:uid(),name:p[0],amount:p[1],every:p[2]})});
+  save();settings();var d=document.querySelector('details[data-cfg="fix"]');if(d)d.open=true;render();toast('Despesas fixas carregadas');
+}
+function fixedTotal(){return S.fixed.reduce(function(s,f){return s+(+f.amount||0)/Math.max(1,+f.every||1)},0)}
 function profitCard(key,tin,tfee,mat,outs){
   var other=outs.filter(function(c){return c.cat!=='Material'}).reduce(function(s,c){return s+c.amount},0),fx=fixedTotal();
   var lucro=tin-tfee-mat-other-fx;
@@ -1794,6 +1800,7 @@ document.addEventListener('click',function(e){
     case 'saveMove':saveMove(id,el.getAttribute('data-kind'));break;
     case 'svcUse':svcUseSheet(id);break;
     case 'saveUse':saveUse(id);break;
+    case 'loadFix':loadFix();break;
     case 'loadPreset':ask('Carregar os 20 materiais da Ana e os consumos dos procedimentos? Nada do que já existe é apagado.',loadPreset);break;
     case 'copyList':
       var lt=shoppingText();
