@@ -96,12 +96,13 @@ a{color:var(--acc)}
 .item.bd-today{border-color:var(--acc);background:linear-gradient(135deg,rgba(232,121,169,.22),rgba(167,139,250,.18))}
 .bd-today small{color:var(--acc);font-weight:700}
 a.btn{display:block;text-align:center;text-decoration:none;color:#fff}
-.svcrow{display:grid;grid-template-columns:1fr 1fr 54px 44px;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line);align-items:end}
-.svcrow .sn{grid-column:1/-1;margin:0}
-.svcrow label{margin:0;font-size:12px}
-.svcrow input{margin:3px 0 0}
-.svcrow input[type=color]{padding:2px;height:46px}
-.svcrow button{height:46px;background:#3a1d1d;color:var(--bad);border:1px solid #5a2222;border-radius:12px}
+.svcrow{margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--card,transparent)}
+.svcbody{display:grid;grid-template-columns:1fr 1fr 54px 44px;gap:8px;padding:4px 12px 12px;align-items:end}
+.svcbody .sn{grid-column:1/-1;margin:0}
+.svcbody label{margin:0;font-size:12px}
+.svcbody input{margin:3px 0 0}
+.svcbody input[type=color]{padding:2px;height:46px}
+.svcbody button{height:46px;background:#3a1d1d;color:var(--bad);border:1px solid #5a2222;border-radius:12px}
 .item.cb{border-left:6px solid var(--sc)}
 .item.blk{background:repeating-linear-gradient(135deg,var(--card),var(--card) 8px,rgba(154,152,170,.14) 8px,rgba(154,152,170,.14) 16px);border-style:dashed}
 .cal button.hasbk{background-image:repeating-linear-gradient(135deg,transparent,transparent 5px,rgba(154,152,170,.22) 5px,rgba(154,152,170,.22) 10px)}
@@ -239,7 +240,20 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
 .phinfo{padding:10px 14px calc(14px + env(safe-area-inset-bottom));background:var(--card)}
 .phinfo .row{margin-top:10px}
 
-.svcrow .sr{grid-column:1/-1;margin:2px 0 0}
+.svcbody .sr{grid-column:1/-1;margin:2px 0 0}
+details.cfg,details.svcrow{display:block}
+details.cfg{border-bottom:1px solid var(--line)}
+details.cfg>summary,details.svcrow>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 4px;-webkit-tap-highlight-color:transparent}
+details.svcrow>summary{padding:6px 12px}
+details.cfg>summary::-webkit-details-marker,details.svcrow>summary::-webkit-details-marker{display:none}
+details.cfg>summary::after,details.svcrow>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:0 4px 3px 2px;flex:none;transition:transform .15s}
+details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
+.cfg-t{flex:1;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--mut)}
+.cfg-s{font-size:12px;color:var(--mut);text-align:right;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfg-b{padding:2px 2px 14px}
+details.svcrow .sname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.svcrow .smeta{font-size:12px;color:var(--mut);white-space:nowrap}
+details.svcrow .sdot{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.25)}
 .fxrow{display:grid;grid-template-columns:1fr 110px 44px;gap:8px;margin-bottom:8px;align-items:center}
 .fxrow input{margin:0}.fxrow button{height:46px;background:#3a1d1d;color:var(--bad);border:1px solid #5a2222;border-radius:12px}
 .bar{height:6px;background:var(--card2);border-radius:9px;margin-top:5px;overflow:hidden}
@@ -293,7 +307,7 @@ function ensureStock(){
   if(!Array.isArray(S.stockLog))S.stockLog=[];
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
 }
-var APP_VERSION='v20';
+var APP_VERSION='v21';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(sv.ret==null)sv.ret=DEFRET[sv.name]||0;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
@@ -688,6 +702,8 @@ function instBarHtml(){
   return '<div id="instBar" class="'+(instEv&&!instDismissed()?'show':'')+'"><span>📲 Instale o app no celular para abrir como aplicativo</span><span style="display:flex;gap:6px"><button class="btn sm" data-act="install">Instalar</button><button class="btn sm sec" data-act="instDismiss" aria-label="Fechar">✕</button></span></div>';
 }
 var svcTimer;
+document.addEventListener('input',function(e){var r=e.target.closest&&e.target.closest('.svcrow');if(r)svcSum(r);if(e.target.closest&&e.target.closest('#sheetWrap'))setTimeout(sumRefresh,350)});
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#sheetWrap'))setTimeout(sumRefresh,350)});
 function autoSaveSvcs(){
   if(!collectSvcs())return;
   var st=document.getElementById('svcStatus');if(st){st.textContent='✓ Salvo automaticamente';st.style.opacity=1}
@@ -1164,24 +1180,23 @@ function cashForm(type,id){
   sheet(h);
 }
 function settings(){
-  var h='<h3>Configurações</h3><h2 style="margin-top:0">Meus serviços</h2><p class="note">Edite nome, preço, duração média (em minutos) e cor de cada serviço. Tudo é salvo automaticamente ao digitar.</p><div id="svcStatus" class="note" style="color:var(--ok,#2e7d32);font-weight:600;opacity:0;min-height:1.2em"></div><div id="svcs">'+S.services.map(svcRow).join('')+'</div>';
-  h+='<div class="row" style="margin:8px 0 16px"><button class="btn sm sec" data-act="addSvc">+ Serviço</button><button class="btn sm" data-act="saveSvcs">Salvar serviços</button></div>';
   var st=S.settings, notif=('Notification' in window)?(Notification.permission==='granted'?'✓ Avisos ativados':Notification.permission==='denied'?'Avisos bloqueados nas configurações do aparelho':'Avisos ainda não ativados'):'Este aparelho não permite avisos';
-  h+='<div id="setStatus" class="note" style="color:var(--ok);font-weight:600;opacity:0;min-height:1.2em"></div>';
-  h+='<h2>Dias e horários de atendimento</h2><p class="note">Toque no dia para abrir ou fechar. Em cada dia aberto, escolha a hora que começa e a que termina. O intervalo (almoço) é opcional. Isso vale para a agenda, os horários livres, os avisos de conflito e o link de agendamento.</p><div id="wkrows">'+[0,1,2,3,4,5,6].map(wkRow).join('')+'</div><div class="stack" style="margin-top:10px"><button class="btn sec" data-act="wkCopy">Copiar o horário de segunda para todos os dias abertos</button></div><div id="wkWarn" class="note" style="color:var(--warn)">'+wkProblems()+'</div>';
-  h+='<h2>Agendamento por link</h2><p class="note">Gere um link para suas clientes escolherem serviço, dia e horário livre. O pedido chega no seu WhatsApp e você confirma na mão.</p><label>Nome do studio<input data-set="studioName" value="'+esc(st.studioName)+'" placeholder="Ex.: Studio Ana Flávia"></label><label>Seu WhatsApp (com DDD)<input type="tel" inputmode="tel" data-set="waNum" value="'+esc(st.waNum)+'" placeholder="(11) 99999-9999"></label><div class="stack"><button class="btn" data-act="genLink">🔗 Gerar link de agendamento</button></div><p class="note">O link usa seus serviços, dias e horários de atendimento e os horários já ocupados ou bloqueados dos próximos 21 dias. Ele não leva nomes nem dados de clientes.</p>';
-  h+='<h2>Taxas da maquininha</h2><div class="row"><label>Crédito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeCredit" value="'+st.feeCredit+'"></label><label>Débito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeDebit" value="'+st.feeDebit+'"></label></div><p class="note">Ao concluir um atendimento pago no crédito ou no débito, o app calcula a taxa e mostra o líquido no Caixa. Mudar o percentual vale só para os próximos pagamentos.</p>';
-  h+='<h2>Cartão fidelidade</h2><label>A cada quantos atendimentos ganha o prêmio<input type="number" inputmode="numeric" data-set="loyaltyN" value="'+st.loyaltyN+'"></label><label>Prêmio<input data-set="loyaltyPrize" value="'+esc(st.loyaltyPrize)+'"></label>';
-  h+='<h2>Avisos de horário</h2><label>Avisar quantos minutos antes<input type="number" inputmode="numeric" data-set="remind" value="'+st.remind+'"></label><div class="stack"><button class="btn sec" data-act="notifOn">🔔 Ativar avisos no aparelho</button></div><p class="note" id="notifSt">'+notif+'</p><p class="note">Importante: sem servidor, o aviso só aparece com o app aberto (ou na tela de início recém-aberta). Para ser avisada com o app fechado, use o botão “Adicionar ao Calendário do celular” dentro do atendimento: o Calendário toca o alarme sozinho.</p>';
-  h+='<h2>Sinal e faltas</h2><p class="note">O sinal garante o horário. O app sugere pedir sinal de cliente nova, de quem já faltou e de serviço longo.</p><label>Sua chave Pix (vai na mensagem de sinal)<input data-set="pixKey" value="'+esc(st.pixKey)+'" placeholder="CPF, e-mail, telefone ou chave aleatória"></label><label>Sinal sugerido (% do valor do serviço)<input type="number" inputmode="decimal" data-set="depPct" value="'+st.depPct+'"></label><label>Regra de cancelamento (vai na mensagem de sinal)<textarea data-set="policy" style="min-height:90px">'+esc(st.policy)+'</textarea></label>';
-  h+='<h2>Hora de voltar</h2><label>Chamar de volta quem está sem vir há (dias)<input type="number" inputmode="numeric" data-set="awayDays" value="'+st.awayDays+'"></label><p class="note">Para serviços com prazo de manutenção (ex.: alongamento, 21 dias), ajuste o campo “Voltar em (dias)” em Meus serviços.</p>';
-  h+='<h2>Indicações</h2><label>A cada quantas amigas indicadas ela ganha o prêmio<input type="number" inputmode="numeric" data-set="refN" value="'+st.refN+'"></label><label>Prêmio da indicação<input data-set="refPrize" value="'+esc(st.refPrize)+'"></label>';
-  h+='<h2>Despesas fixas do mês</h2><p class="note">Aluguel, MEI, internet, produtos de uso mensal… Entram no “Lucro real do mês” do Caixa. Não lance de novo como saída.</p><div id="fixed">'+S.fixed.map(fixRow).join('')+'</div><div class="stack"><button class="btn sm sec" data-act="addFix">+ Despesa fixa</button></div>';
-  h+='<h2>Mensagens prontas</h2><p class="note">'+tplHelp()+' Tudo é salvo automaticamente ao digitar.</p>'+Object.keys(TPL_LABELS).map(function(k){return '<label>'+TPL_LABELS[k]+'<textarea data-tpl="'+k+'" style="min-height:130px">'+esc(S.templates[k])+'</textarea></label>'}).join('');
-  if(!isStandalone())h+='<h2>Instalar o app</h2><p class="note">No Android (Chrome), instale para abrir direto da tela inicial, sem barra do navegador. No iPhone: Compartilhar &gt; Adicionar à Tela de Início.</p><div class="stack"><button class="btn" data-act="install">📲 Instalar app</button></div>';
-  h+='<h2>Versão do app</h2><p class="note">Você está na versão <b>'+APP_VERSION+'</b>. Se uma novidade não apareceu, toque abaixo. Seus dados não são apagados.</p><div class="stack"><button class="btn sec" data-act="checkUpdate">🔄 Buscar atualização</button></div>';
-  h+='<h2>Backup dos dados</h2><p class="note">Seus dados ficam só neste aparelho (inclui seus serviços e valores). Abra sempre pelo ícone da tela de início, para não separar os dados. Copie o backup de vez em quando e guarde no WhatsApp ou Notas. <b>As fotos dos clientes não entram neste backup</b> (são pesadas demais para texto): elas ficam guardadas só neste aparelho.'+(memoryOnly?' <b style="color:var(--warn)">Atenção: este navegador não está guardando dados agora.</b>':'')+'</p>';
-  h+='<div class="stack"><button class="btn sec" data-act="backup">Copiar backup</button><label>Restaurar: cole o backup aqui<textarea id="restoreTxt" placeholder="Cole o texto do backup"></textarea></label><button class="btn sec" data-act="restore">Restaurar backup</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
+  var h='<h3>Configurações</h3><p class="note" style="margin-top:0">Toque em uma seção para abrir. Tudo é salvo automaticamente ao digitar.</p><div id="svcStatus" class="note" style="color:var(--ok,#2e7d32);font-weight:600;opacity:0;min-height:1.2em"></div><div id="setStatus" class="note" style="color:var(--ok);font-weight:600;opacity:0;min-height:1.2em"></div>';
+  h+=acc('svc','Meus serviços',cfgSum('svc'),'<p class="note">Toque num serviço para editar nome, preço, duração média (em minutos) e cor.</p><div id="svcs">'+S.services.map(svcRow).join('')+'</div><div class="row" style="margin:8px 0 4px"><button class="btn sm sec" data-act="addSvc">+ Serviço</button><button class="btn sm" data-act="saveSvcs">Salvar serviços</button></div>');
+  h+=acc('hrs','Dias e horários de atendimento',cfgSum('hrs'),'<p class="note">Toque no dia para abrir ou fechar. Em cada dia aberto, escolha a hora que começa e a que termina. O intervalo (almoço) é opcional. Isso vale para a agenda, os horários livres, os avisos de conflito e o link de agendamento.</p><div id="wkrows">'+[0,1,2,3,4,5,6].map(wkRow).join('')+'</div><div class="stack" style="margin-top:10px"><button class="btn sec" data-act="wkCopy">Copiar o horário de segunda para todos os dias abertos</button></div><div id="wkWarn" class="note" style="color:var(--warn)">'+wkProblems()+'</div>');
+  h+=acc('lnk','Agendamento por link',cfgSum('lnk'),'<p class="note">Gere um link para suas clientes escolherem serviço, dia e horário livre. O pedido chega no seu WhatsApp e você confirma na mão.</p><label>Nome do studio<input data-set="studioName" value="'+esc(st.studioName)+'" placeholder="Ex.: Studio Ana Flávia"></label><label>Seu WhatsApp (com DDD)<input type="tel" inputmode="tel" data-set="waNum" value="'+esc(st.waNum)+'" placeholder="(11) 99999-9999"></label><div class="stack"><button class="btn" data-act="genLink">🔗 Gerar link de agendamento</button></div><p class="note">O link usa seus serviços, dias e horários de atendimento e os horários já ocupados ou bloqueados dos próximos 21 dias. Ele não leva nomes nem dados de clientes.</p>');
+  h+=acc('fee','Taxas da maquininha',cfgSum('fee'),'<div class="row"><label>Crédito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeCredit" value="'+st.feeCredit+'"></label><label>Débito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeDebit" value="'+st.feeDebit+'"></label></div><p class="note">Ao concluir um atendimento pago no crédito ou no débito, o app calcula a taxa e mostra o líquido no Caixa. Mudar o percentual vale só para os próximos pagamentos.</p>');
+  h+=acc('loy','Cartão fidelidade',cfgSum('loy'),'<label>A cada quantos atendimentos ganha o prêmio<input type="number" inputmode="numeric" data-set="loyaltyN" value="'+st.loyaltyN+'"></label><label>Prêmio<input data-set="loyaltyPrize" value="'+esc(st.loyaltyPrize)+'"></label>');
+  h+=acc('rem','Avisos de horário',cfgSum('rem'),'<label>Avisar quantos minutos antes<input type="number" inputmode="numeric" data-set="remind" value="'+st.remind+'"></label><div class="stack"><button class="btn sec" data-act="notifOn">🔔 Ativar avisos no aparelho</button></div><p class="note" id="notifSt">'+notif+'</p><p class="note">Importante: sem servidor, o aviso só aparece com o app aberto (ou na tela de início recém-aberta). Para ser avisada com o app fechado, use o botão “Adicionar ao Calendário do celular” dentro do atendimento: o Calendário toca o alarme sozinho.</p>');
+  h+=acc('dep','Sinal e faltas',cfgSum('dep'),'<p class="note">O sinal garante o horário. O app sugere pedir sinal de cliente nova, de quem já faltou e de serviço longo.</p><label>Sua chave Pix (vai na mensagem de sinal)<input data-set="pixKey" value="'+esc(st.pixKey)+'" placeholder="CPF, e-mail, telefone ou chave aleatória"></label><label>Sinal sugerido (% do valor do serviço)<input type="number" inputmode="decimal" data-set="depPct" value="'+st.depPct+'"></label><label>Regra de cancelamento (vai na mensagem de sinal)<textarea data-set="policy" style="min-height:90px">'+esc(st.policy)+'</textarea></label>');
+  h+=acc('ret','Hora de voltar',cfgSum('ret'),'<label>Chamar de volta quem está sem vir há (dias)<input type="number" inputmode="numeric" data-set="awayDays" value="'+st.awayDays+'"></label><p class="note">Para serviços com prazo de manutenção (ex.: alongamento, 21 dias), ajuste o campo “Voltar em (dias)” em Meus serviços.</p>');
+  h+=acc('ref','Indicações',cfgSum('ref'),'<label>A cada quantas amigas indicadas ela ganha o prêmio<input type="number" inputmode="numeric" data-set="refN" value="'+st.refN+'"></label><label>Prêmio da indicação<input data-set="refPrize" value="'+esc(st.refPrize)+'"></label>');
+  h+=acc('fix','Despesas fixas do mês',cfgSum('fix'),'<p class="note">Aluguel, MEI, internet, produtos de uso mensal… Entram no “Lucro real do mês” do Caixa. Não lance de novo como saída.</p><div id="fixed">'+S.fixed.map(fixRow).join('')+'</div><div class="stack"><button class="btn sm sec" data-act="addFix">+ Despesa fixa</button></div>');
+  h+=acc('tpl','Mensagens prontas',cfgSum('tpl'),'<p class="note">'+tplHelp()+'</p>'+Object.keys(TPL_LABELS).map(function(k){return '<label>'+TPL_LABELS[k]+'<textarea data-tpl="'+k+'" style="min-height:130px">'+esc(S.templates[k])+'</textarea></label>'}).join(''));
+  if(!isStandalone())h+=acc('ins','Instalar o app','','<p class="note">No Android (Chrome), instale para abrir direto da tela inicial, sem barra do navegador. No iPhone: Compartilhar &gt; Adicionar à Tela de Início.</p><div class="stack"><button class="btn" data-act="install">📲 Instalar app</button></div>');
+  h+=acc('ver','Versão do app',cfgSum('ver'),'<p class="note">Você está na versão <b>'+APP_VERSION+'</b>. Se uma novidade não apareceu, toque abaixo. Seus dados não são apagados.</p><div class="stack"><button class="btn sec" data-act="checkUpdate">🔄 Buscar atualização</button></div>');
+  h+=acc('bkp','Backup dos dados','','<p class="note">Seus dados ficam só neste aparelho (inclui seus serviços e valores). Abra sempre pelo ícone da tela de início, para não separar os dados. Copie o backup de vez em quando e guarde no WhatsApp ou Notas. <b>As fotos dos clientes não entram neste backup</b> (são pesadas demais para texto): elas ficam guardadas só neste aparelho.'+(memoryOnly?' <b style="color:var(--warn)">Atenção: este navegador não está guardando dados agora.</b>':'')+'</p><div class="stack"><button class="btn sec" data-act="backup">Copiar backup</button><label>Restaurar: cole o backup aqui<textarea id="restoreTxt" placeholder="Cole o texto do backup"></textarea></label><button class="btn sec" data-act="restore">Restaurar backup</button></div>');
+  h+='<div class="stack" style="margin-top:14px"><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
   sheet(h);
 }
 var DAYN=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
@@ -1197,7 +1212,27 @@ function wkProblems(){
   return out.map(esc).join('<br>');
 }
 function wkRefresh(){var w=document.getElementById('wkWarn');if(w)w.innerHTML=wkProblems();document.querySelectorAll('.wkrow').forEach(function(r){var c=S.settings.week[+r.getAttribute('data-wi')],s=tmin(c.s),e=tmin(c.e);r.classList.toggle('bad',!!c.on&&(s==null||e==null||e<=s))})}
-function svcRow(s){return '<div class="svcrow" data-sid="'+s.id+'"><input class="sn" value="'+esc(s.name)+'" placeholder="Nome"><label>Preço (R$)<input class="sp" type="number" inputmode="decimal" step="0.01" value="'+s.price+'"></label><label>Duração (min)<input class="sd" type="number" inputmode="numeric" step="5" value="'+(s.dur||60)+'"></label><label>Cor<input class="sc" type="color" value="'+(s.color||'#e879a9')+'"></label><button data-act="rmSvc">✕</button><label class="sr">Voltar em (dias, 0 = não avisar). Usado em “Hora de voltar”<input class="sret" type="number" inputmode="numeric" value="'+(+s.ret||0)+'"></label></div>'}
+function svcRow(s){return '<details class="svcrow" data-sid="'+s.id+'"'+(s.name?'':' open')+'><summary><i class="sdot" style="background:'+(s.color||'#e879a9')+'"></i><b class="sname">'+(esc(s.name)||'Novo serviço')+'</b><span class="smeta">'+svcMeta(s)+'</span></summary><div class="svcbody"><input class="sn" value="'+esc(s.name)+'" placeholder="Nome"><label>Preço (R$)<input class="sp" type="number" inputmode="decimal" step="0.01" value="'+s.price+'"></label><label>Duração (min)<input class="sd" type="number" inputmode="numeric" step="5" value="'+(s.dur||60)+'"></label><label>Cor<input class="sc" type="color" value="'+(s.color||'#e879a9')+'"></label><button data-act="rmSvc" aria-label="Remover serviço">✕</button><label class="sr">Voltar em (dias, 0 = não avisar). Usado em “Hora de voltar”<input class="sret" type="number" inputmode="numeric" value="'+(+s.ret||0)+'"></label></div></details>'}
+function svcMeta(s){return 'R$ '+(+String(s.price).replace(',','.')||0).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:2})+' · '+(s.dur||60)+' min'}
+function svcSum(r){var n=r.querySelector('.sn').value.trim(),p=r.querySelector('.sp').value,d=parseInt(r.querySelector('.sd').value,10)||60;r.querySelector('.sname').textContent=n||'Novo serviço';r.querySelector('.smeta').textContent=svcMeta({price:p,dur:d});r.querySelector('.sdot').style.background=r.querySelector('.sc').value}
+function acc(id,title,sum,body){return '<details class="cfg" data-cfg="'+id+'"><summary><span class="cfg-t">'+title+'</span><span class="cfg-s" data-sum="'+id+'">'+sum+'</span></summary><div class="cfg-b">'+body+'</div></details>'}
+function cfgSum(id){
+  var st=S.settings,n;
+  switch(id){
+    case 'svc':return S.services.length+(S.services.length===1?' serviço':' serviços');
+    case 'hrs':n=st.week.filter(function(c){return c.on}).length;return n+(n===1?' dia aberto':' dias abertos');
+    case 'lnk':return st.studioName||'não configurado';
+    case 'fee':return 'Créd. '+st.feeCredit+'% · Déb. '+st.feeDebit+'%';
+    case 'loy':return 'a cada '+st.loyaltyN;
+    case 'rem':return st.remind+' min antes';
+    case 'dep':return st.depPct+'% de sinal';
+    case 'ret':return st.awayDays+' dias';
+    case 'ref':return 'a cada '+st.refN;
+    case 'fix':n=S.fixed.length;var t=S.fixed.reduce(function(a,f){return a+(+f.amount||0)},0);return n?n+' · R$ '+t.toLocaleString('pt-BR',{maximumFractionDigits:2}):'nenhuma';
+    case 'tpl':return Object.keys(TPL_LABELS).length+' modelos';
+    case 'ver':return APP_VERSION;
+  }return ''}
+function sumRefresh(){document.querySelectorAll('[data-sum]').forEach(function(e){e.textContent=cfgSum(e.getAttribute('data-sum'))})}
 
 
 /* ---------- v20: bloqueio de horários (dentista, folga, férias…) ---------- */
@@ -1653,7 +1688,7 @@ document.addEventListener('click',function(e){
     case 'savePkg':savePkg(id);break;
     case 'refRedeem':var rr=clientById(id);if(rr){rr.refUsed=(+rr.refUsed||0)+1;save();clientDetail(id);toast('Prêmio resgatado 🎁')}break;
     case 'addFix':var fw=document.createElement('div');fw.innerHTML=fixRow({id:uid(),name:'',amount:''});document.getElementById('fixed').appendChild(fw.firstChild);break;
-    case 'rmFix':el.parentNode.remove();collectFixed();break;
+    case 'rmFix':el.parentNode.remove();collectFixed();sumRefresh();break;
     case 'receipt':receiptSheet(id);break;
     case 'rcCopy':var rt=document.getElementById('rcTxt').value;try{navigator.clipboard.writeText(rt).then(function(){toast('Recibo copiado!')},function(){toast('Selecione e copie o texto')})}catch(er){toast('Selecione e copie o texto')}break;
     case 'rcImg':rcShare();break;
@@ -1725,8 +1760,8 @@ document.addEventListener('click',function(e){
     case 'reqPaste':reqPaste();break;
     case 'reqRead':reqRead();break;
     case 'reqCreate':reqCreate();break;
-    case 'addSvc':var w=document.createElement('div');w.innerHTML=svcRow({id:uid(),name:'',price:0,dur:60,color:PALETTE[document.querySelectorAll('.svcrow').length%PALETTE.length]});document.getElementById('svcs').appendChild(w.firstChild);break;
-    case 'rmSvc':el.parentNode.remove();autoSaveSvcs();break;
+    case 'addSvc':var w=document.createElement('div');w.innerHTML=svcRow({id:uid(),name:'',price:0,dur:60,color:PALETTE[document.querySelectorAll('.svcrow').length%PALETTE.length]});document.getElementById('svcs').appendChild(w.firstChild);sumRefresh();break;
+    case 'rmSvc':el.closest('.svcrow').remove();autoSaveSvcs();sumRefresh();break;
     case 'saveSvcs':
       collectSvcs();closeSheet();render();toast('Serviços salvos');break;
     case 'backup':
