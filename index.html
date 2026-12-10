@@ -271,7 +271,8 @@ details.svcrow .sdot{width:14px;height:14px;border-radius:50%;flex:none;border:1
 <script>
 (function(){
 'use strict';
-var KEY='meustudio.v1';
+var CFG=window.STUDIO_CFG||{};
+var KEY=CFG.key||'meustudio.v1',INSTK=CFG.instKey||'inst_dismiss';
 var S=null, view='hoje', calMonth=firstOfMonth(new Date()), selDay=iso(new Date()), cashMonth=firstOfMonth(new Date()), search='', sheetCb=null, memoryOnly=false;
 var MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 var METHODS=['Pix','Dinheiro','Crédito','Débito','Outro'];
@@ -308,7 +309,7 @@ function ensureStock(){
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
   S.stock.forEach(function(i){if(i.track==null)i.track=true});
 }
-var APP_VERSION='v23';
+var APP_VERSION='v24';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(sv.ret==null)sv.ret=DEFRET[sv.name]||0;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
@@ -341,6 +342,7 @@ function seed(){
 }
 function load(){
   try{var raw=localStorage.getItem(KEY); if(raw){S=JSON.parse(raw)}}catch(e){memoryOnly=true}
+  if(CFG.seed&&(!S||!S.clients||S.demoDay!==iso(new Date()))){try{S=CFG.seed();save()}catch(e){S=null}}
   if(!S||!S.clients){S=seed()}
   ensureTpl();ensureStock();ensureSvc();ensureSet();ensureMore();ensureBlocks();
 }
@@ -598,6 +600,7 @@ var PRESET_SVC=[
 ];
 function presetDone(){return PRESET_ITEMS.every(function(p){return S.stock.some(function(i){return i.name===p[0]})})}
 function presetCard(){
+  if(CFG.demo)return '';
   if(presetDone())return '<div class="card"><b>✅ Materiais da Ana já carregados</b><div class="note" style="margin-top:4px">Os consumos de Alongamento, Banho de gel, Esmaltação em gel e Tradicional estão nos procedimentos abaixo.</div></div>';
   return '<div class="card"><b>📦 Materiais e custos da Ana</b><div class="note" style="margin:4px 0 10px">Carrega os 20 materiais dela (kit Bluwe, gel construtor, esmaltes, lixas, luvas…) com preço e consumo por atendimento. Nada é apagado. Os itens entram como "só custo" por enquanto; é só trocar para controlar a quantidade quando ela pesar os frascos.</div><button class="btn" data-act="loadPreset">Carregar materiais da Ana</button></div>';
 }
@@ -629,7 +632,7 @@ function apptItem(a){
   var wa=a.status==='agendado'&&clientById(a.clientId)?'<button class="wa" data-act="msg" data-id="'+a.clientId+'" data-aid="'+a.id+'" data-kind="lembrete" aria-label="Enviar mensagem">💬</button>':'';
   return '<div class="item cb'+cls+'" style="--sc:'+col+'"><button class="hit" data-act="appt" data-id="'+a.id+'"><div class="t">'+esc(a.time||'--:--')+'<small style="display:block;font-weight:400;color:var(--mut);font-size:11px">até '+esc(endOf(a)||'--:--')+'</small></div><div class="m"><b>'+esc(cname(a.clientId))+'</b><small>'+esc(a.service||'Atendimento')+' · '+apptDur(a)+' min'+(al?' · <span style="color:var(--bad)">⚠️ alergia</span>':'')+'</small></div><div class="r">'+money(a.price)+'<br>'+tag+'</div></button>'+wa+'</div>';
 }
-function vHoje(){return instBarHtml()+vHoje0()}
+function vHoje(){return instBarHtml()+(CFG.hojeTop?CFG.hojeTop():'')+vHoje0()}
 function vHoje0(){
   var t=iso(new Date()), list=apptsOn(t), valid=list.filter(function(a){return a.status!=='cancelado'});
   var expected=valid.reduce(function(s,a){return s+(+a.price||0)},0);
@@ -745,7 +748,7 @@ document.addEventListener('focusin',function(e){var t=e.target;if(t&&/^(INPUT|TE
 /* ---------- instalar app (Android/Chrome) ---------- */
 var instEv=null;
 function isStandalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
-function instDismissed(){try{return localStorage.getItem('inst_dismiss')==='1'}catch(e){return false}}
+function instDismissed(){try{return localStorage.getItem(INSTK)==='1'}catch(e){return false}}
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();instEv=e;var b=document.getElementById('instBar');if(b&&!instDismissed())b.classList.add('show');var s=document.getElementById('instSet');if(s)s.style.display=''});
 window.addEventListener('appinstalled',function(){instEv=null;var b=document.getElementById('instBar');if(b)b.classList.remove('show');toast('App instalado!')});
 function doInstall(){
@@ -954,7 +957,7 @@ function phOpen(){
   return new Promise(function(res,rej){
     if(PH.db)return res(PH.db);
     if(!window.indexedDB)return rej(new Error('sem IndexedDB'));
-    var r=indexedDB.open('studio-photos',1);
+    var r=indexedDB.open(CFG.idb||'studio-photos',1);
     r.onupgradeneeded=function(){var s=r.result.createObjectStore('photos',{keyPath:'id'});s.createIndex('clientId','clientId')};
     r.onsuccess=function(){PH.db=r.result;res(PH.db)};
     r.onerror=function(){rej(r.error)};
@@ -1239,15 +1242,16 @@ function settings(){
   var h='<h3>Configurações</h3><p class="note" style="margin-top:0">Toque em uma seção para abrir. Tudo é salvo automaticamente ao digitar.</p><div id="svcStatus" class="note" style="color:var(--ok,#2e7d32);font-weight:600;opacity:0;min-height:1.2em"></div><div id="setStatus" class="note" style="color:var(--ok);font-weight:600;opacity:0;min-height:1.2em"></div>';
   h+=acc('svc','Meus serviços',cfgSum('svc'),'<p class="note">Toque num serviço para editar nome, preço, duração média (em minutos) e cor.</p><div id="svcs">'+S.services.map(svcRow).join('')+'</div><div class="row" style="margin:8px 0 4px"><button class="btn sm sec" data-act="addSvc">+ Serviço</button><button class="btn sm" data-act="saveSvcs">Salvar serviços</button></div>');
   h+=acc('hrs','Dias e horários de atendimento',cfgSum('hrs'),'<p class="note">Toque no dia para abrir ou fechar. Em cada dia aberto, escolha a hora que começa e a que termina. O intervalo (almoço) é opcional. Isso vale para a agenda, os horários livres, os avisos de conflito e o link de agendamento.</p><div id="wkrows">'+[0,1,2,3,4,5,6].map(wkRow).join('')+'</div><div class="stack" style="margin-top:10px"><button class="btn sec" data-act="wkCopy">Copiar o horário de segunda para todos os dias abertos</button></div><div id="wkWarn" class="note" style="color:var(--warn)">'+wkProblems()+'</div>');
-  h+=acc('lnk','Agendamento por link',cfgSum('lnk'),'<p class="note">Gere um link para suas clientes escolherem serviço, dia e horário livre. O pedido chega no seu WhatsApp e você confirma na mão.</p><label>Nome do studio<input data-set="studioName" value="'+esc(st.studioName)+'" placeholder="Ex.: Studio Ana Flávia"></label><label>Seu WhatsApp (com DDD)<input type="tel" inputmode="tel" data-set="waNum" value="'+esc(st.waNum)+'" placeholder="(11) 99999-9999"></label><div class="stack"><button class="btn" data-act="genLink">🔗 Gerar link de agendamento</button></div><p class="note">O link usa seus serviços, dias e horários de atendimento e os horários já ocupados ou bloqueados dos próximos 21 dias. Ele não leva nomes nem dados de clientes.</p>');
+  h+=acc('lnk','Agendamento por link',cfgSum('lnk'),'<p class="note">Gere um link para suas clientes escolherem serviço, dia e horário livre. O pedido chega no seu WhatsApp e você confirma na mão.</p><label>Nome do studio<input data-set="studioName" value="'+esc(st.studioName)+'" placeholder="'+(CFG.demo?'Ex.: Studio Lavanda':'Ex.: Studio Ana Flávia')+'"></label><label>Seu WhatsApp (com DDD)<input type="tel" inputmode="tel" data-set="waNum" value="'+esc(st.waNum)+'" placeholder="(11) 99999-9999"></label><div class="stack"><button class="btn" data-act="genLink">🔗 Gerar link de agendamento</button></div><p class="note">O link usa seus serviços, dias e horários de atendimento e os horários já ocupados ou bloqueados dos próximos 21 dias. Ele não leva nomes nem dados de clientes.</p>');
   h+=acc('fee','Taxas da maquininha',cfgSum('fee'),'<div class="row"><label>Crédito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeCredit" value="'+st.feeCredit+'"></label><label>Débito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeDebit" value="'+st.feeDebit+'"></label></div><p class="note">Ao concluir um atendimento pago no crédito ou no débito, o app calcula a taxa e mostra o líquido no Caixa. Mudar o percentual vale só para os próximos pagamentos.</p>');
   h+=acc('loy','Cartão fidelidade',cfgSum('loy'),'<label>A cada quantos atendimentos ganha o prêmio<input type="number" inputmode="numeric" data-set="loyaltyN" value="'+st.loyaltyN+'"></label><label>Prêmio<input data-set="loyaltyPrize" value="'+esc(st.loyaltyPrize)+'"></label>');
   h+=acc('rem','Avisos de horário',cfgSum('rem'),'<label>Avisar quantos minutos antes<input type="number" inputmode="numeric" data-set="remind" value="'+st.remind+'"></label><div class="stack"><button class="btn sec" data-act="notifOn">🔔 Ativar avisos no aparelho</button></div><p class="note" id="notifSt">'+notif+'</p><p class="note">Importante: sem servidor, o aviso só aparece com o app aberto (ou na tela de início recém-aberta). Para ser avisada com o app fechado, use o botão “Adicionar ao Calendário do celular” dentro do atendimento: o Calendário toca o alarme sozinho.</p>');
   h+=acc('dep','Sinal e faltas',cfgSum('dep'),'<p class="note">O sinal garante o horário. O app sugere pedir sinal de cliente nova, de quem já faltou e de serviço longo.</p><label>Sua chave Pix (vai na mensagem de sinal)<input data-set="pixKey" value="'+esc(st.pixKey)+'" placeholder="CPF, e-mail, telefone ou chave aleatória"></label><label>Sinal sugerido (% do valor do serviço)<input type="number" inputmode="decimal" data-set="depPct" value="'+st.depPct+'"></label><label>Regra de cancelamento (vai na mensagem de sinal)<textarea data-set="policy" style="min-height:90px">'+esc(st.policy)+'</textarea></label>');
   h+=acc('ret','Hora de voltar',cfgSum('ret'),'<label>Chamar de volta quem está sem vir há (dias)<input type="number" inputmode="numeric" data-set="awayDays" value="'+st.awayDays+'"></label><p class="note">Para serviços com prazo de manutenção (ex.: alongamento, 21 dias), ajuste o campo “Voltar em (dias)” em Meus serviços.</p>');
   h+=acc('ref','Indicações',cfgSum('ref'),'<label>A cada quantas amigas indicadas ela ganha o prêmio<input type="number" inputmode="numeric" data-set="refN" value="'+st.refN+'"></label><label>Prêmio da indicação<input data-set="refPrize" value="'+esc(st.refPrize)+'"></label>');
-  h+=acc('fix','Despesas fixas do mês',cfgSum('fix'),'<p class="note">Aluguel, MEI, internet, produtos de uso mensal… Entram no “Lucro real do mês” do Caixa. Não lance de novo como saída. Na última coluna, ponha de quantos em quantos meses você paga (vazio = todo mês). Ex.: R$ 90 a cada 6 meses entra como R$ 15 por mês.</p><div id="fixed">'+S.fixed.map(fixRow).join('')+'</div><div class="stack"><button class="btn sm sec" data-act="addFix">+ Despesa fixa</button>'+(fixPresetMissing()?'<button class="btn sm" data-act="loadFix">Carregar despesas da Ana</button>':'')+'</div><p class="note">Total por mês: <b>'+money(fixedTotal())+'</b></p>');
+  h+=acc('fix','Despesas fixas do mês',cfgSum('fix'),'<p class="note">Aluguel, MEI, internet, produtos de uso mensal… Entram no “Lucro real do mês” do Caixa. Não lance de novo como saída. Na última coluna, ponha de quantos em quantos meses você paga (vazio = todo mês). Ex.: R$ 90 a cada 6 meses entra como R$ 15 por mês.</p><div id="fixed">'+S.fixed.map(fixRow).join('')+'</div><div class="stack"><button class="btn sm sec" data-act="addFix">+ Despesa fixa</button>'+(fixPresetMissing()&&!CFG.demo?'<button class="btn sm" data-act="loadFix">Carregar despesas da Ana</button>':'')+'</div><p class="note">Total por mês: <b>'+money(fixedTotal())+'</b></p>');
   h+=acc('tpl','Mensagens prontas',cfgSum('tpl'),'<p class="note">'+tplHelp()+'</p>'+Object.keys(TPL_LABELS).map(function(k){return '<label>'+TPL_LABELS[k]+'<textarea data-tpl="'+k+'" style="min-height:130px">'+esc(S.templates[k])+'</textarea></label>'}).join(''));
+  if(CFG.settingsHtml)h+=CFG.settingsHtml();
   if(!isStandalone())h+=acc('ins','Instalar o app','','<p class="note">No Android (Chrome), instale para abrir direto da tela inicial, sem barra do navegador. No iPhone: Compartilhar &gt; Adicionar à Tela de Início.</p><div class="stack"><button class="btn" data-act="install">📲 Instalar app</button></div>');
   h+=acc('ver','Versão do app',cfgSum('ver'),'<p class="note">Você está na versão <b>'+APP_VERSION+'</b>. Se uma novidade não apareceu, toque abaixo. Seus dados não são apagados.</p><div class="stack"><button class="btn sec" data-act="checkUpdate">🔄 Buscar atualização</button></div>');
   h+=acc('bkp','Backup dos dados','','<p class="note">Seus dados ficam só neste aparelho (inclui seus serviços e valores). Abra sempre pelo ícone da tela de início, para não separar os dados. Copie o backup de vez em quando e guarde no WhatsApp ou Notas. <b>As fotos dos clientes não entram neste backup</b> (são pesadas demais para texto): elas ficam guardadas só neste aparelho.'+(memoryOnly?' <b style="color:var(--warn)">Atenção: este navegador não está guardando dados agora.</b>':'')+'</p><div class="stack"><button class="btn sec" data-act="backup">Copiar backup</button><label>Restaurar: cole o backup aqui<textarea id="restoreTxt" placeholder="Cole o texto do backup"></textarea></label><button class="btn sec" data-act="restore">Restaurar backup</button></div>');
@@ -1377,7 +1381,7 @@ function buildLinkData(){
   return {g:iso(now),days:AG.HORIZON,n:S.settings.studioName||'',w:AG.waDigits(S.settings.waNum),wk:wk,
     sv:S.services.filter(function(s){return s.name}).map(function(s){return [s.name,+s.price||0,Math.max(5,+s.dur||60)]}),b:b};
 }
-function baseUrl(){return new URL('agendar/',location.href).href.split('#')[0]}
+function baseUrl(){return new URL(CFG.agendar||'agendar/',location.href).href.split('#')[0]}
 var linkTxt='';
 function genLink(){
   if(!AG.waDigits(S.settings.waNum)){toast('Preencha seu WhatsApp primeiro');return}
@@ -1816,7 +1820,7 @@ document.addEventListener('click',function(e){
     case 'checkUpdate':checkUpdate();break;
     case 'doReload':hardReload();break;
     case 'install':doInstall();break;
-    case 'instDismiss':try{localStorage.setItem('inst_dismiss','1')}catch(er){}var ib=document.getElementById('instBar');if(ib)ib.classList.remove('show');break;
+    case 'instDismiss':try{localStorage.setItem(INSTK,'1')}catch(er){}var ib=document.getElementById('instBar');if(ib)ib.classList.remove('show');break;
     case 'settings':settings();break;
     case 'genLink':genLink();break;
     case 'copyLink':try{var lt=document.getElementById('lnkTxt');lt.select();navigator.clipboard.writeText(linkTxt).then(function(){toast('Link copiado!')},function(){toast('Selecione e copie o texto')})}catch(er){toast('Selecione e copie o texto')}break;
@@ -1862,12 +1866,12 @@ function checkUpdate(){
   var done=function(){setTimeout(hardReload,600)};
   try{
     var p=(swReg&&swReg.update)?swReg.update().catch(function(){}):Promise.resolve();
-    p.then(function(){return window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0}).then(done,done);
+    p.then(function(){return window.caches?caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x.indexOf(CFG.cachePrefix||'studio-')===0}).map(function(x){return caches.delete(x)}))}):0}).then(done,done);
   }catch(e){done()}
 }
 try{
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
-    navigator.serviceWorker.register('sw.js').then(function(r){swReg=r;r.update().catch(function(){})}).catch(function(){});
+    navigator.serviceWorker.register(CFG.sw||'sw.js').then(function(r){swReg=r;r.update().catch(function(){})}).catch(function(){});
     navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadCtl)showUpdate()});
     document.addEventListener('visibilitychange',function(){if(!document.hidden&&swReg)swReg.update().catch(function(){})});
   }
