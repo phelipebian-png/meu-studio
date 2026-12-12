@@ -13,7 +13,6 @@ rep('<link rel="apple-touch-icon" href="icon-180.png">','<link rel="apple-touch-
 rep('<meta name="apple-mobile-web-app-title" content="Salão">','<meta name="apple-mobile-web-app-title" content="Salão Demo">');
 rep('<title>Salão</title>','<title>Salão · Demonstração</title>');
 rep('url(fonts/inter.woff2)','url(../fonts/inter.woff2)');
-rep('url(fonts/fraunces.woff2)','url(../fonts/fraunces.woff2)');
 rep("icon:'icon-192.png'","icon:'../icon-192.png'");
 rep('<script src="agendar/core.js"></script>','<script src="demo.js"></script>\n<script src="../agendar/core.js"></script>');
 /* o app real traz listas prontas com os materiais, preços e despesas da Ana: na demo ficam vazias */
@@ -34,7 +33,7 @@ man.name='Salão · Demonstração';man.short_name='Salão Demo';man.description
 man.id='./';man.start_url='./';man.scope='./';
 man.icons.forEach(i=>i.src='../'+i.src);
 (man.shortcuts||[]).forEach(s=>(s.icons||[]).forEach(i=>i.src='../'+i.src));
-const sw=`const C='demo-v${ver}',F=['./','index.html','manifest.webmanifest','demo.js','../agendar/index.html','../agendar/core.js','../fonts/inter.woff2','../fonts/fraunces.woff2','../icon-180.png','../icon-192.png','../icon-512.png','../icon-maskable-192.png','../icon-maskable-512.png'];
+const sw=`const C='demo-v${ver}',F=['./','index.html','manifest.webmanifest','demo.js','../agendar/index.html','../agendar/core.js','../fonts/inter.woff2','../icon-180.png','../icon-192.png','../icon-512.png','../icon-maskable-192.png','../icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(Promise.all(F.map(u=>fetch(u,{cache:'reload'}).then(r=>r.ok?caches.open(C).then(c=>c.put(u,r)):0).catch(()=>0))));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.indexOf('demo-')===0&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});

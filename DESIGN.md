@@ -1,19 +1,17 @@
-# DESIGN.md — Salão ("Porcelana & Ameixa")
+# DESIGN.md — Salão
 
-**Estilo:** editorial quente e acolhedor, como a papelaria de um studio de unhas: papel porcelana, ameixa profunda, rosé e filetes dourados. Fraunces (serifa) dá personalidade a títulos e números; Inter cuida da leitura.
+**Estilo:** simples e nativo, como um app de iPhone: fonte do sistema (San Francisco no iPhone), formas retas, uma única cor de destaque (rosé #C2255C), sem gradientes, brilhos, serifas ou filetes decorativos.
 
-**Dials:** variação de layout 5 · movimento 3 · densidade 5.
+**Dials:** variação de layout 2 · movimento 2 · densidade 5.
 
-## Tokens (claro / escuro automático via prefers-color-scheme)
-- `--bg` #FBF6F2 / #161019 · `--card` #FFF / #211826 · `--card2` #F5EDE7 / #2B2030 · `--line` #E8DCD3 / #3A2C3F
-- `--txt` #2B1722 / #F6ECE9 · `--mut` #76626C / #B6A5AF (contraste ≥ 4,5:1)
-- `--acc` rosé #B03468 / #EE8DB4 · `--gold` #A9772C / #D9AA5E · `--plum` #3A1630 / #4A1D3E (hero, FAB, seleção)
-- Semânticas: `--ok`, `--warn`, `--bad` com fundos `--okbg/--warnbg/--badbg`
-- Tipografia: `--serif` Fraunces (títulos, números grandes, horários) · Inter (resto). Rótulos de seção: 11,5px, caixa alta, espaçada, dourado.
-- Raios: 14–18px. Sem sombras pesadas; hierarquia por cor e filete, não por brilho.
+## Tokens (claro / escuro automático)
+- `--bg` #F5F3F2 / #0F0D0E · `--card` #FFF / #1C191A · `--line` #E6E1DF / #322D2F
+- `--txt` #1D1B1C / #F3EFEF · `--mut` #6B6567 / #A9A1A4 · `--acc` #C2255C / #F06C9B
+- Semânticas: `--ok`, `--warn`, `--bad` e fundos `--okbg/--warnbg/--badbg`
+- Raios: 10–12px. Seções: título pequeno cinza em caixa normal.
 
 ## Regras
-- Um elemento dominante por tela: o cartão ameixa (resumo do dia / total do mês).
-- Sem gradiente roxo; sem emoji em botões de ação.
-- Movimento: `--ease` cubic-bezier(.2,.8,.2,1); microinterações 160–250 ms; troca de aba 320 ms com escalonamento curto; só `transform`/`opacity`; respeita `prefers-reduced-motion`.
-- Alvos de toque ≥ 44px, foco visível.
+- Um destaque por tela: cartão de resumo na cor de destaque.
+- Sem emoji em botões de ação; sem decoração que não informe.
+- Movimento: só fade de 180 ms ao trocar de aba e subida do painel; respeita `prefers-reduced-motion`.
+- Alvos ≥ 44px, foco visível, contraste ≥ 4,5:1.
