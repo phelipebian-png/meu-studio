@@ -5,14 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salão">
-<meta name="theme-color" content="#0f0f14">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF6F2">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161019">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Salão</title>
 <style>
-:root{--bg:#0f0f14;--card:#1a1a23;--card2:#232330;--line:#2c2c3a;--txt:#f3f1f6;--mut:#a3a1b4;--acc:#e879a9;--acc2:#a78bfa;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}
+:root{--bg:#FBF6F2;--card:#FFFFFF;--card2:#F5EDE7;--line:#E8DCD3;--txt:#2B1722;--mut:#76626C;--acc:#B03468;--acc2:#8C5A1E;--gold:#A9772C;--plum:#3A1630;--plum2:#5A2347;--on-plum:#F7E9EF;--ok:#2B7A4B;--warn:#9A5F00;--bad:#B3362E;--okbg:#E7F3EB;--warnbg:#FBF0DA;--badbg:#FBE7E4;--accbg:#F9E4EC;--shadow:0 1px 2px rgba(58,22,48,.06),0 8px 24px -12px rgba(58,22,48,.18);--on-acc:#fff;--ease:cubic-bezier(.2,.8,.2,1);--serif:'Fraunces',Georgia,'Times New Roman',serif}
+@media(prefers-color-scheme:dark){:root{--bg:#161019;--card:#211826;--card2:#2B2030;--line:#3A2C3F;--txt:#F6ECE9;--mut:#B6A5AF;--acc:#EE8DB4;--acc2:#E0B36A;--gold:#D9AA5E;--plum:#4A1D3E;--plum2:#6A2B55;--on-plum:#FBEAF1;--ok:#6FD49A;--warn:#E8B04A;--bad:#F28B82;--okbg:rgba(111,212,154,.12);--warnbg:rgba(232,176,74,.12);--badbg:rgba(242,139,130,.12);--accbg:rgba(238,141,180,.14);--on-acc:#2A0E1E;--shadow:0 8px 24px -12px rgba(0,0,0,.6)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 button,a,label,select,.chip{touch-action:manipulation}
 button,select,input{min-height:44px}
@@ -126,8 +128,9 @@ a.btn{display:block;text-align:center;text-decoration:none;color:#fff}
 nav button span{position:relative}
 .dot{position:absolute;top:-2px;right:-6px;width:10px;height:10px;border-radius:50%;background:var(--bad);border:2px solid var(--bg)}
 /* ===== Refinamento de design (v15): paleta, tipografia, componentes ===== */
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/fraunces.woff2) format('woff2')}
 @font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter.woff2) format('woff2')}
-:root{--sans:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,system-ui,sans-serif;--g:linear-gradient(135deg,#dc5e94 0%,#8f72ef 100%);--gold:var(--mut);--r:16px;--focus:0 0 0 3px rgba(232,121,169,.28)}
+:root{--sans:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,system-ui,sans-serif;--g:var(--acc);--r:16px;--focus:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
 html,body{font-family:var(--sans);font-size:16px;line-height:1.4;font-feature-settings:'cv11','ss03','tnum' 0}
 body{background:var(--bg)}
 .hero .big,.stat b,.item .r,.kv b,.kv span,.badge,.big,b{font-variant-numeric:tabular-nums}
@@ -259,6 +262,111 @@ details.svcrow .sdot{width:14px;height:14px;border-radius:50%;flex:none;border:1
 .bar{height:6px;background:var(--card2);border-radius:9px;margin-top:5px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:9px;background:var(--g)}
 .warnbox .btn{display:block}
+
+/* ===== v25: "Porcelana & Ameixa" — papel quente, ameixa profunda, rosé e dourado; Fraunces nos títulos e números ===== */
+html,body{background:var(--bg);color:var(--txt)}
+body{background-image:radial-gradient(120% 40% at 100% 0,var(--accbg),transparent 60%);background-repeat:no-repeat}
+header{margin-bottom:20px;align-items:center}
+header h1{font-family:var(--serif);font-weight:560;font-size:34px;line-height:1;letter-spacing:-.02em;font-variation-settings:'opsz' 96}
+header small{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-top:8px}
+header small::first-letter{text-transform:uppercase}
+.icon{background:var(--card);border:1px solid var(--line);color:var(--mut);box-shadow:none}
+.icon:active{background:var(--card2);color:var(--txt)}
+.card,.stat,.item,.svcrow{background:var(--card);border:1px solid var(--line);box-shadow:none}
+.card{border-radius:18px;padding:16px;background-image:none}
+.hero{position:relative;overflow:hidden;background:var(--plum);color:var(--on-plum);border:0;box-shadow:var(--shadow);padding:20px 20px 18px}
+.hero::after{content:'';position:absolute;right:-70px;top:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(238,141,180,.34),rgba(238,141,180,0) 68%);pointer-events:none}
+.hero::before{content:'';position:absolute;left:20px;right:20px;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(217,170,94,.7),transparent)}
+.hero>small:first-child{display:block;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#E9C98A;font-weight:600;opacity:1}
+.hero small{opacity:.9;color:var(--on-plum)}
+.hero .big{font-family:var(--serif);font-weight:500;font-size:40px;line-height:1.05;letter-spacing:-.025em;margin:8px 0 12px;font-variation-settings:'opsz' 144}
+.stat{border-radius:16px;padding:14px 14px 12px}
+.stat span{font-size:12px;letter-spacing:.04em;color:var(--mut);font-weight:500}
+.stat b{font-family:var(--serif);font-size:26px;font-weight:520;letter-spacing:-.02em;margin-top:6px;line-height:1.1}
+h2{display:flex;align-items:center;gap:12px;font-size:11.5px;letter-spacing:.14em;color:var(--gold);font-weight:650;margin:30px 2px 12px}
+h2::after{content:'';flex:1;height:1px;background:var(--line)}
+.item{border-radius:16px;padding:14px 14px 14px 16px;transition:transform .16s var(--ease),background .2s,border-color .2s}
+.item:active,.card.next:active{transform:scale(.985);background:var(--card2)}
+.item .t{font-family:var(--serif);font-size:19px;font-weight:560;color:var(--txt);min-width:50px;letter-spacing:-.01em}
+.item .m b{font-weight:600;color:var(--txt)}
+.item .m small{color:var(--mut)}
+.item .r{font-weight:650}
+.item.cb{box-shadow:inset 3px 0 0 var(--sc);border-left:1px solid var(--line)}
+.card.next{box-shadow:inset 3px 0 0 var(--acc);border-left:1px solid var(--line);background:var(--card)}
+.card.next.hot{border-color:color-mix(in srgb,var(--warn) 50%,var(--line));box-shadow:inset 3px 0 0 var(--warn);background:var(--warnbg)}
+.item.bd-today{background:var(--accbg);border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
+.item.blk{background:repeating-linear-gradient(135deg,var(--card),var(--card) 8px,var(--card2) 8px,var(--card2) 16px);border-style:dashed}
+.dim{opacity:.5}
+.badge{background:var(--card2);color:var(--mut);border:1px solid var(--line);font-weight:600}
+.badge.ok{color:var(--ok);background:var(--okbg);border-color:transparent}
+.badge.warn{color:var(--warn);background:var(--warnbg);border-color:transparent}
+.badge.bad{color:var(--bad);background:var(--badbg);border-color:transparent}
+.badge.vip{color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent);border-color:transparent}
+.badge.novo{color:var(--acc);background:var(--accbg);border-color:transparent}
+.empty{border:1px dashed var(--line);background:transparent;color:var(--mut)}
+.empty::before{content:'';display:block;width:28px;height:1px;background:var(--gold);margin:0 auto 14px}
+.btn{background:var(--acc);color:var(--on-acc);border-radius:14px;box-shadow:none;font-weight:600;transition:transform .16s var(--ease),filter .2s,background .2s}
+.btn:active{transform:scale(.98);filter:brightness(.94)}
+.btn.sec{background:var(--card);color:var(--txt);border:1px solid var(--line);box-shadow:none}
+.btn.bad{background:var(--badbg);color:var(--bad);border:1px solid transparent}
+a.btn{color:var(--on-acc)}
+.chip{background:var(--card);border:1px solid var(--line);color:var(--txt)}
+.chip.on,.dbtn.on{background:var(--plum);color:var(--on-plum);border-color:transparent}
+.dbtn{background:var(--card);color:var(--txt);border-color:var(--line)}
+nav{background:color-mix(in srgb,var(--bg) 88%,transparent);border-top:1px solid var(--line);-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px)}
+nav button{color:var(--mut);position:relative}
+nav button span{background:none!important;width:auto;height:auto}
+nav button::before{content:'';position:absolute;top:0;left:50%;width:22px;height:2px;border-radius:2px;background:var(--gold);transform:translateX(-50%) scaleX(0);transition:transform .25s var(--ease)}
+nav button.on{color:var(--txt)}
+nav button.on::before{transform:translateX(-50%) scaleX(1)}
+nav button.on svg{stroke:var(--acc);stroke-width:2}
+.dot{background:var(--acc);border-color:var(--bg)}
+.cal{gap:2px 0}
+.cal .wd{color:var(--gold);font-size:11px;letter-spacing:.1em}
+.cal button{background:none;border:0;border-radius:50%;width:100%;max-width:46px;margin:0 auto;color:var(--txt);box-shadow:none;font-weight:500;transition:transform .16s var(--ease),background .2s}
+.cal button:active{transform:scale(.92);background:var(--card2)}
+.cal button.tod{border:0;box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--acc);font-weight:650}
+.cal button.sel{background:var(--plum);color:var(--on-plum);box-shadow:none;font-weight:650}
+.cal button i{background:var(--gold);bottom:7px;width:4px;height:4px}
+.cal button.sel i{background:#E9C98A}
+.cal button.hasbk{background-image:repeating-linear-gradient(135deg,transparent,transparent 4px,var(--line) 4px,var(--line) 5px)}
+.mnav b{font-family:var(--serif);font-size:20px;font-weight:540;letter-spacing:-.01em;text-transform:none}
+.mnav button{background:var(--card);border:1px solid var(--line);color:var(--txt)}
+input,select,textarea{background:var(--card);border:1px solid var(--line);color:var(--txt)}
+input:focus,select:focus,textarea:focus{background:var(--card);border-color:var(--acc);box-shadow:var(--focus)}
+input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--mut) 70%,transparent)}
+label{color:var(--mut)}
+.sheet-bg{background:rgba(30,10,24,.45)}
+.sheet{background:var(--bg);border:0;border-top:1px solid var(--line);box-shadow:0 -12px 40px rgba(30,10,24,.25)}
+.sheet h3{font-family:var(--serif);font-weight:540;font-size:24px;letter-spacing:-.02em}
+.sheet .card,.sheet .item,.sheet .stat{background:var(--card)}
+.fab{background:var(--plum);color:var(--on-plum);box-shadow:0 10px 24px -8px rgba(58,22,48,.55);border:1px solid rgba(217,170,94,.55)}
+#toast{background:var(--plum);color:var(--on-plum)}
+.kv{border-bottom-color:var(--line)}
+.allergy{background:var(--badbg);border-color:color-mix(in srgb,var(--bad) 40%,transparent);color:var(--bad)}
+.warnbox{background:var(--warnbg);border-color:color-mix(in srgb,var(--warn) 40%,transparent);color:var(--warn)}
+.alert{background:var(--warnbg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.alert>b{color:var(--warn)}
+.alert .item{background:var(--card);border-color:var(--line)}
+#alertBar button{background:var(--plum);color:var(--on-plum);box-shadow:0 10px 30px -8px rgba(58,22,48,.6)}
+.wa{background:var(--okbg);border-color:transparent}
+.loy i{border-color:var(--line)}
+.loy i.on{background:var(--gold);border-color:transparent}
+.bar{background:var(--card2)}
+.bar i{background:var(--acc)}
+#instBar{background:var(--card);border-color:var(--line)}
+.svcbody button,.fxrow button{background:var(--badbg);color:var(--bad);border:1px solid transparent}
+.wkrow .wkx{background:var(--card);border-color:var(--line)}
+.sdot{border-color:var(--line)}
+a{color:var(--acc)}
+:focus-visible{outline-color:var(--acc)}
+header h1,.hero .big,.stat b,.item .t,.mnav b,.sheet h3{font-feature-settings:'lnum' 1,'tnum' 0}
+/* movimento: troca de aba entra suave; listas escalonam só na troca de aba */
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#main.swap>*{animation:rise .32s var(--ease) both}
+#main.swap>*:nth-child(2){animation-delay:40ms}#main.swap>*:nth-child(3){animation-delay:80ms}#main.swap>*:nth-child(4){animation-delay:120ms}#main.swap>*:nth-child(n+5){animation-delay:150ms}
+.sheet{animation:sheetUp .3s var(--ease)}
+@media(prefers-reduced-motion:reduce){#main.swap>*{animation:none!important}}
 </style>
 </head>
 <body>
@@ -309,7 +417,7 @@ function ensureStock(){
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
   S.stock.forEach(function(i){if(i.track==null)i.track=true});
 }
-var APP_VERSION='v24';
+var APP_VERSION='v25';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(sv.ret==null)sv.ret=DEFRET[sv.name]||0;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
@@ -675,7 +783,7 @@ function vAgenda(){
     var k=y+'-'+pad(m+1)+'-'+pad(d), has=S.appts.some(function(a){return a.date===k&&a.status!=='cancelado'}), hb=blocksOn(k).length;
     h+='<button data-act="day" data-id="'+k+'" class="'+(k===today?'tod ':'')+(k===selDay?'sel':'')+(hb?' hasbk':'')+'">'+d+(has?'<i></i>':'')+'</button>';
   }
-  h+='</div><div class="row" style="margin:10px 0 0"><button class="btn sm sec" data-act="reqPaste">📥 Colar pedido</button><button class="btn sm sec" data-act="waitSheet">⏳ Lista de espera ('+S.wait.length+')</button></div><div class="row" style="margin:8px 0 0"><button class="btn sm sec" data-act="newBlock" data-id="'+selDay+'">⛔ Bloquear horário</button><button class="btn sm sec" data-act="blockList">📋 Bloqueios ('+S.blocks.length+')</button></div><h2>'+longDate(selDay)+'</h2>';
+  h+='</div><div class="row" style="margin:10px 0 0"><button class="btn sm sec" data-act="reqPaste">Colar pedido</button><button class="btn sm sec" data-act="waitSheet">⏳ Lista de espera ('+S.wait.length+')</button></div><div class="row" style="margin:8px 0 0"><button class="btn sm sec" data-act="newBlock" data-id="'+selDay+'">Bloquear horário</button><button class="btn sm sec" data-act="blockList">Bloqueios ('+S.blocks.length+')</button></div><h2>'+longDate(selDay)+'</h2>';
   var fs=slotsText(selDay);
   h+='<div class="card" style="padding:10px 12px"><div class="note" style="margin:0 0 6px">🟢 Horários livres ('+esc(hoursLabel(selDay))+')</div><div style="font-size:14px">'+(fs?esc(fs):(hoursFor(selDay)?'Nenhum horário livre.':'Você não atende neste dia.'))+'</div>'+(fs?'<button class="btn sm sec" style="margin-top:8px" data-act="copyFree" data-id="'+selDay+'">Copiar horários livres</button>':'')+'</div>';
   var list=apptsOn(selDay), bl=blocksOn(selDay);
@@ -686,7 +794,7 @@ function vAgenda(){
 function vClientes(){
   var q=search.trim().toLowerCase();
   var list=S.clients.filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0||(c.phone||'').indexOf(q)>=0}).sort(function(a,b){return a.name.localeCompare(b.name,'pt-BR')});
-  var h='<input class="search" id="q" type="search" placeholder="Buscar cliente…" value="'+esc(search)+'"><div class="row" style="margin-bottom:10px"><button class="btn sm sec" data-act="retSheet">💅 Hora de voltar ('+retList().length+')</button><button class="btn sm sec" data-act="bdMonth">🎂 Aniversários</button></div>';
+  var h='<input class="search" id="q" type="search" placeholder="Buscar cliente…" value="'+esc(search)+'"><div class="row" style="margin-bottom:10px"><button class="btn sm sec" data-act="retSheet">Hora de voltar ('+retList().length+')</button><button class="btn sm sec" data-act="bdMonth">Aniversários</button></div>';
   h+=list.length?list.map(function(c){
     var st=STATUS[c.status]||STATUS.ativo, visits=S.appts.filter(function(a){return a.clientId===c.id&&a.status==='concluido'}).length;
     return '<button class="item" data-act="client" data-id="'+c.id+'"><div class="m"><b>'+esc(c.name)+'</b><small>'+esc(c.phone||'sem telefone')+' · '+visits+' atendimento'+(visits===1?'':'s')+'</small></div>'+(loy(c).avail?'<span class="badge vip">🎁</span>':'')+(allergyOf(c.id)?'<span class="badge bad">⚠️ Alergia</span>':'')+(nsCount(c.id)?'<span class="badge bad">⛔ '+nsCount(c.id)+' falta'+(nsCount(c.id)>1?'s':'')+'</span>':'')+'<span class="badge '+st[1]+'">'+st[0]+'</span></button>';
@@ -706,7 +814,7 @@ function vCaixa(){
   h+='<div class="row" style="margin-top:10px"><div class="stat"><span>Material gasto</span><b style="color:var(--warn)">'+money(mat)+'</b></div><div class="stat"><span>Taxas de cartão</span><b style="color:var(--bad)">'+money(tfee)+'</b></div></div>';
   h+='<div class="row" style="margin-top:10px"><div class="stat"><span>Líquido recebido (− taxas)</span><b>'+money(tin-tfee)+'</b></div><div class="stat"><span>Sobra (− taxas − material)</span><b style="color:var(--ok)">'+money(tin-tfee-mat)+'</b></div></div>';
   h+=profitCard(key,tin,tfee,mat,outs);
-  h+='<div class="stack" style="margin-top:10px"><button class="btn sec" data-act="repSheet">📈 Relatórios: melhores clientes, serviços, faltas</button></div>';
+  h+='<div class="stack" style="margin-top:10px"><button class="btn sec" data-act="repSheet">Relatórios: melhores clientes, serviços, faltas</button></div>';
   h+='<h2>Por forma de pagamento</h2><div class="card">';
   METHODS.concat(ins.some(function(c){return c.method==='Cartão'})?['Cartão']:[]).forEach(function(mt){var li=ins.filter(function(c){return c.method===mt}),v=li.reduce(function(s,c){return s+c.amount},0),f=li.reduce(function(s,c){return s+(+c.fee||0)},0);h+='<div class="kv"><span>'+mt+(f?' <small>(taxa '+money(f)+')</small>':'')+'</span><b>'+money(v)+(f?' <small style="color:var(--mut)">→ '+money(v-f)+'</small>':'')+'</b></div>'});
   h+='</div><div class="row"><button class="btn sm" data-act="newCash" data-id="in">+ Entrada</button><button class="btn sm sec" data-act="newCash" data-id="out">− Saída</button></div><h2>Movimentações</h2>';
@@ -882,13 +990,13 @@ function apptDetail(id){
   else if(a.status==='concluido'&&a.stockUsed&&a.stockUsed.length)h+='<p class="note">📦 Já debitado do estoque: '+esc(usesText(a.stockUsed))+' · custo do material '+money(a.matCost)+'</p>';
   h+='<div class="stack">';
   if(a.status==='agendado'){
-    if(+a.dep>0&&!a.depPaid)h+='<label>Forma do sinal'+chipsHtml('f_dm',METHODS,'Pix')+'</label><button class="btn" data-act="depPaid" data-id="'+id+'">✓ Sinal recebido ('+money(a.dep)+')</button>';
+    if(+a.dep>0&&!a.depPaid)h+='<label>Forma do sinal'+chipsHtml('f_dm',METHODS,'Pix')+'</label><button class="btn" data-act="depPaid" data-id="'+id+'">Sinal recebido ('+money(a.dep)+')</button>';
     if(a.depPaid)h+='<button class="btn sec" data-act="depUndo" data-id="'+id+'">↩ Desfazer “sinal recebido”</button>';
-    if(cl)h+='<button class="btn sec" data-act="msg" data-id="'+a.clientId+'" data-aid="'+id+'" data-kind="sinal">💰 Pedir sinal no WhatsApp</button>';
-    h+=a.conf==='ok'?'<button class="btn sec" data-act="confUndo" data-id="'+id+'">↩ Tirar a confirmação</button>':'<button class="btn" data-act="confOk" data-id="'+id+'">✅ Cliente confirmou</button>';
-    h+='<label>Forma de pagamento'+chipsHtml('f_m',pk?['Pacote'].concat(METHODS):METHODS,pk?'Pacote':'Pix')+'</label>'+(pk?'<p class="note" style="margin-top:-6px">📦 Pacote “'+esc(pk.name)+'”: restam '+pk.left+' de '+pk.total+' sessões.</p>':'')+'<button class="btn" data-act="finish" data-id="'+id+'">'+(pk?'✓ Concluir atendimento':'✓ Concluir e receber '+money(rest))+'</button><button class="btn sec" data-act="msg" data-id="'+a.clientId+'" data-aid="'+id+'" data-kind="'+(a.date===t?'lembrete2':'lembrete')+'">💬 Enviar lembrete no WhatsApp</button><button class="btn sec" data-act="ics" data-id="'+id+'">📆 Adicionar ao Calendário do celular (com alarme)</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button><button class="btn sec" data-act="cancelFlow" data-id="'+id+'" data-ns="0">Marcar como cancelado</button><button class="btn sec" data-act="cancelFlow" data-id="'+id+'" data-ns="1">⛔ Cliente faltou</button>';
+    if(cl)h+='<button class="btn sec" data-act="msg" data-id="'+a.clientId+'" data-aid="'+id+'" data-kind="sinal">Pedir sinal no WhatsApp</button>';
+    h+=a.conf==='ok'?'<button class="btn sec" data-act="confUndo" data-id="'+id+'">↩ Tirar a confirmação</button>':'<button class="btn" data-act="confOk" data-id="'+id+'">Cliente confirmou</button>';
+    h+='<label>Forma de pagamento'+chipsHtml('f_m',pk?['Pacote'].concat(METHODS):METHODS,pk?'Pacote':'Pix')+'</label>'+(pk?'<p class="note" style="margin-top:-6px">📦 Pacote “'+esc(pk.name)+'”: restam '+pk.left+' de '+pk.total+' sessões.</p>':'')+'<button class="btn" data-act="finish" data-id="'+id+'">'+(pk?'✓ Concluir atendimento':'✓ Concluir e receber '+money(rest))+'</button><button class="btn sec" data-act="msg" data-id="'+a.clientId+'" data-aid="'+id+'" data-kind="'+(a.date===t?'lembrete2':'lembrete')+'">Enviar lembrete no WhatsApp</button><button class="btn sec" data-act="ics" data-id="'+id+'">Adicionar ao Calendário do celular (com alarme)</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button><button class="btn sec" data-act="cancelFlow" data-id="'+id+'" data-ns="0">Marcar como cancelado</button><button class="btn sec" data-act="cancelFlow" data-id="'+id+'" data-ns="1">Cliente faltou</button>';
   }else{
-    if(a.status==='concluido')h+='<button class="btn" data-act="receipt" data-id="'+id+'">🧾 Recibo</button>';
+    if(a.status==='concluido')h+='<button class="btn" data-act="receipt" data-id="'+id+'">Recibo</button>';
     h+='<button class="btn sec" data-act="reopen" data-id="'+id+'">Reabrir (volta para agendado)</button><button class="btn sec" data-act="editAppt" data-id="'+id+'">Editar</button>';
   }
   h+='<button class="btn bad" data-act="delAppt" data-id="'+id+'">Excluir</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
@@ -943,9 +1051,9 @@ function clientDetail(id){
   h+=anr.length?anr.map(function(x){return '<div class="kv"><span>'+x[0]+'</span><b style="text-align:right;max-width:65%">'+esc(x[1])+'</b></div>'}).join(''):'<div class="kv"><span>Anamnese</span><b>vazia — toque em Editar</b></div>';
   if(c.notes)h+='<div class="kv"><span>Obs.</span><b>'+esc(c.notes)+'</b></div>';
   h+='</div>'+refCard(c)+(c.pk&&c.pk.length?'<div class="card"><b>📦 Pacotes</b>'+c.pk.map(function(p){return '<div class="kv"><span>'+esc(p.name)+'</span><b>'+p.left+' de '+p.total+' sessões</b></div>'}).join('')+'</div>':'');
-  h+='<div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="newAppt" data-id="'+iso(new Date())+'" data-cid="'+id+'">Agendar</button><button class="btn sm sec" data-act="editClient" data-id="'+id+'">Editar</button></div><div class="stack" style="margin-bottom:10px"><button class="btn sec" data-act="pkgForm" data-id="'+id+'">📦 Vender pacote</button></div>';
-  h+='<div class="stack" style="margin-bottom:10px"><button class="btn sec" data-act="gallery" data-id="'+id+'">📸 Fotos dos atendimentos <span id="phN"></span></button></div>';
-  h+='<div class="stack"><button class="btn" data-act="portSheet" data-id="'+id+'">💌 Enviar portfólio (relembre seus momentos)</button><button class="btn sec" data-act="msg" data-id="'+id+'" data-kind="'+(nextAppt(id)?'lembrete':'aniversario')+'">💬 Mensagens prontas (WhatsApp)</button></div>';
+  h+='<div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="newAppt" data-id="'+iso(new Date())+'" data-cid="'+id+'">Agendar</button><button class="btn sm sec" data-act="editClient" data-id="'+id+'">Editar</button></div><div class="stack" style="margin-bottom:10px"><button class="btn sec" data-act="pkgForm" data-id="'+id+'">Vender pacote</button></div>';
+  h+='<div class="stack" style="margin-bottom:10px"><button class="btn sec" data-act="gallery" data-id="'+id+'">Fotos dos atendimentos <span id="phN"></span></button></div>';
+  h+='<div class="stack"><button class="btn" data-act="portSheet" data-id="'+id+'">Enviar portfólio (relembre seus momentos)</button><button class="btn sec" data-act="msg" data-id="'+id+'" data-kind="'+(nextAppt(id)?'lembrete':'aniversario')+'">Mensagens prontas (WhatsApp)</button></div>';
   h+='<h2>Histórico</h2>'+(hist.length?hist.map(function(a){return '<div class="kv"><span>'+a.date.split('-').reverse().join('/')+' · '+esc(a.service)+'</span><b>'+money(a.price)+' '+({agendado:'🕒',concluido:'✅',cancelado:'✖️'}[a.status])+'</b></div>'}).join(''):'<div class="empty">Sem histórico ainda.</div>');
   h+='<div class="stack" style="margin-top:12px"><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
   sheet(h);
@@ -996,7 +1104,7 @@ function gallery(cid){
   var h='<h3>📸 Fotos de '+esc(c.name)+'</h3>';
   h+='<div class="card"><label>Legenda / serviço (opcional)<input id="ph_cap" list="ph_dl" placeholder="Ex.: Alongamento, francesinha…"></label><datalist id="ph_dl">'+S.services.map(function(s){return '<option value="'+esc(s.name)+'">'}).join('')+'</datalist>';
   h+='<label>Data<input id="ph_date" type="date" value="'+iso(new Date())+'"></label>';
-  h+='<div class="stack"><label class="btn" for="ph_cam" style="text-align:center;margin:0">📷 Tirar foto agora</label><label class="btn sec" for="ph_gal" style="text-align:center;margin:0">🖼️ Escolher da galeria</label></div>';
+  h+='<div class="stack"><label class="btn" for="ph_cam" style="text-align:center;margin:0">Tirar foto agora</label><label class="btn sec" for="ph_gal" style="text-align:center;margin:0">Escolher da galeria</label></div>';
   h+='<input id="ph_cam" type="file" accept="image/*" capture="environment" hidden><input id="ph_gal" type="file" accept="image/*" multiple hidden></div>';
   h+='<div id="ph_grid" class="phgrid"><div class="empty">Carregando…</div></div><div id="ph_st" class="note"></div>';
   h+='<div class="stack" style="margin-top:12px"><button class="btn sec" data-act="phBack" data-id="'+cid+'">Voltar para a ficha</button></div>';
@@ -1031,7 +1139,7 @@ function phLb(){
   if(!w){w=document.createElement('div');w.id='phlb';document.body.appendChild(w)}
   if(w._u)URL.revokeObjectURL(w._u);w._u=URL.createObjectURL(p.blob);
   PH.delArm=false;
-  w.innerHTML='<div class="phbar"><span>'+(PH.idx+1)+' / '+PH.list.length+'</span><button data-act="phClose" aria-label="Fechar">✕</button></div><div class="phimg"><img alt="" src="'+w._u+'"></div><div class="phinfo"><div class="note">'+phFmt(p.date)+'</div><input id="ph_ecap" value="'+esc(p.caption||'')+'" placeholder="Legenda / serviço"><div class="row"><button class="btn sm sec" data-act="phPrev"'+(PH.idx?'':' disabled')+'>‹</button><button class="btn sm sec" data-act="phNext"'+(PH.idx<PH.list.length-1?'':' disabled')+'>›</button><button class="btn sm bad" data-act="phDel">🗑 Excluir</button></div></div>';
+  w.innerHTML='<div class="phbar"><span>'+(PH.idx+1)+' / '+PH.list.length+'</span><button data-act="phClose" aria-label="Fechar">✕</button></div><div class="phimg"><img alt="" src="'+w._u+'"></div><div class="phinfo"><div class="note">'+phFmt(p.date)+'</div><input id="ph_ecap" value="'+esc(p.caption||'')+'" placeholder="Legenda / serviço"><div class="row"><button class="btn sm sec" data-act="phPrev"'+(PH.idx?'':' disabled')+'>‹</button><button class="btn sm sec" data-act="phNext"'+(PH.idx<PH.list.length-1?'':' disabled')+'>›</button><button class="btn sm bad" data-act="phDel">Excluir</button></div></div>';
   if(!PH.lb){PH.lb=true;try{history.pushState({lb:1},'')}catch(e){}}
 }
 function phSaveCap(){
@@ -1102,7 +1210,7 @@ function portSheet(cid){
     }else h+='<div class="empty">Esta cliente ainda não tem fotos. Dá para enviar só a mensagem, mas o portfólio fica bem mais bonito com fotos! Use "📸 Fotos dos atendimentos" na ficha.</div>';
     h+='<h2>Mensagem</h2><div class="chips" style="margin:0 0 10px">'+PT_VL.map(function(t,i){return '<button type="button" class="chip'+(i===0?' on':'')+'" data-act="ptVar" data-id="'+i+'">'+t+'</button>'}).join('')+'</div>';
     h+='<textarea id="pt_txt" style="min-height:230px"></textarea><p class="note">Pode editar o texto à vontade antes de enviar.</p>';
-    h+='<div class="stack" style="margin-top:6px"><button class="btn" data-act="ptShare">💬 Enviar pelo WhatsApp</button><button class="btn sec" data-act="ptWa">Só o texto (abrir conversa)</button>'+(l.length?'<button class="btn sec" data-act="ptSave">⬇️ Salvar fotos no aparelho</button>':'')+'<button class="btn sec" data-act="ptBack">Voltar para a ficha</button></div><div id="pt_st" class="note"></div>';
+    h+='<div class="stack" style="margin-top:6px"><button class="btn" data-act="ptShare">Enviar pelo WhatsApp</button><button class="btn sec" data-act="ptWa">Só o texto (abrir conversa)</button>'+(l.length?'<button class="btn sec" data-act="ptSave">Salvar fotos no aparelho</button>':'')+'<button class="btn sec" data-act="ptBack">Voltar para a ficha</button></div><div id="pt_st" class="note"></div>';
     sheet(h);
     PT.vars=ptVars(cid,PT.sel.length);ptSetText();ptRefresh();
   }).catch(function(){PT.list=[];PT.sel=[];toast('Não consegui abrir as fotos');});
@@ -1217,7 +1325,7 @@ function msgSheet(cid,kind,aid,ps){
   if(kind==='sinal'&&!S.settings.pixKey)h+='<p class="note" style="color:var(--warn)">Cadastre sua chave Pix em Configurações para ela entrar na mensagem.</p>';
   if(kind==='espera'&&!a)h+='<p class="note" style="color:var(--warn)">Preencha o dia e a hora do horário que abriu (trechos entre [colchetes]).</p>';
   h+='<label>Mensagem (pode ajustar só desta vez)<textarea id="msgTxt" style="min-height:190px">'+esc(text)+'</textarea></label>';
-  h+='<div class="stack"><a class="btn" id="waGo" href="'+esc(waHref(c,text))+'" target="_blank" rel="noopener">💬 '+(has?'Abrir no WhatsApp':'Escolher contato no WhatsApp')+'</a><button class="btn sec" data-act="copyMsg">Copiar mensagem</button><button class="btn sec" data-act="editTpl" data-id="'+kind+'">✏️ Editar este modelo (salva para sempre)</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
+  h+='<div class="stack"><a class="btn" id="waGo" href="'+esc(waHref(c,text))+'" target="_blank" rel="noopener">💬 '+(has?'Abrir no WhatsApp':'Escolher contato no WhatsApp')+'</a><button class="btn sec" data-act="copyMsg">Copiar mensagem</button><button class="btn sec" data-act="editTpl" data-id="'+kind+'">Editar este modelo (salva para sempre)</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
   sheet(h);
 }
 function tplHelp(){return 'Use {nome}, {dia}, {data}, {hora}, {servico}, {valor}, {sinal}, {pix}, {politica}, {dias} e {ultimo}. O app troca pelos dados da cliente e do horário.'}
@@ -1242,18 +1350,18 @@ function settings(){
   var h='<h3>Configurações</h3><p class="note" style="margin-top:0">Toque em uma seção para abrir. Tudo é salvo automaticamente ao digitar.</p><div id="svcStatus" class="note" style="color:var(--ok,#2e7d32);font-weight:600;opacity:0;min-height:1.2em"></div><div id="setStatus" class="note" style="color:var(--ok);font-weight:600;opacity:0;min-height:1.2em"></div>';
   h+=acc('svc','Meus serviços',cfgSum('svc'),'<p class="note">Toque num serviço para editar nome, preço, duração média (em minutos) e cor.</p><div id="svcs">'+S.services.map(svcRow).join('')+'</div><div class="row" style="margin:8px 0 4px"><button class="btn sm sec" data-act="addSvc">+ Serviço</button><button class="btn sm" data-act="saveSvcs">Salvar serviços</button></div>');
   h+=acc('hrs','Dias e horários de atendimento',cfgSum('hrs'),'<p class="note">Toque no dia para abrir ou fechar. Em cada dia aberto, escolha a hora que começa e a que termina. O intervalo (almoço) é opcional. Isso vale para a agenda, os horários livres, os avisos de conflito e o link de agendamento.</p><div id="wkrows">'+[0,1,2,3,4,5,6].map(wkRow).join('')+'</div><div class="stack" style="margin-top:10px"><button class="btn sec" data-act="wkCopy">Copiar o horário de segunda para todos os dias abertos</button></div><div id="wkWarn" class="note" style="color:var(--warn)">'+wkProblems()+'</div>');
-  h+=acc('lnk','Agendamento por link',cfgSum('lnk'),'<p class="note">Gere um link para suas clientes escolherem serviço, dia e horário livre. O pedido chega no seu WhatsApp e você confirma na mão.</p><label>Nome do studio<input data-set="studioName" value="'+esc(st.studioName)+'" placeholder="'+(CFG.demo?'Ex.: Studio Lavanda':'Ex.: Studio Ana Flávia')+'"></label><label>Seu WhatsApp (com DDD)<input type="tel" inputmode="tel" data-set="waNum" value="'+esc(st.waNum)+'" placeholder="(11) 99999-9999"></label><div class="stack"><button class="btn" data-act="genLink">🔗 Gerar link de agendamento</button></div><p class="note">O link usa seus serviços, dias e horários de atendimento e os horários já ocupados ou bloqueados dos próximos 21 dias. Ele não leva nomes nem dados de clientes.</p>');
+  h+=acc('lnk','Agendamento por link',cfgSum('lnk'),'<p class="note">Gere um link para suas clientes escolherem serviço, dia e horário livre. O pedido chega no seu WhatsApp e você confirma na mão.</p><label>Nome do studio<input data-set="studioName" value="'+esc(st.studioName)+'" placeholder="'+(CFG.demo?'Ex.: Studio Lavanda':'Ex.: Studio Ana Flávia')+'"></label><label>Seu WhatsApp (com DDD)<input type="tel" inputmode="tel" data-set="waNum" value="'+esc(st.waNum)+'" placeholder="(11) 99999-9999"></label><div class="stack"><button class="btn" data-act="genLink">Gerar link de agendamento</button></div><p class="note">O link usa seus serviços, dias e horários de atendimento e os horários já ocupados ou bloqueados dos próximos 21 dias. Ele não leva nomes nem dados de clientes.</p>');
   h+=acc('fee','Taxas da maquininha',cfgSum('fee'),'<div class="row"><label>Crédito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeCredit" value="'+st.feeCredit+'"></label><label>Débito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeDebit" value="'+st.feeDebit+'"></label></div><p class="note">Ao concluir um atendimento pago no crédito ou no débito, o app calcula a taxa e mostra o líquido no Caixa. Mudar o percentual vale só para os próximos pagamentos.</p>');
   h+=acc('loy','Cartão fidelidade',cfgSum('loy'),'<label>A cada quantos atendimentos ganha o prêmio<input type="number" inputmode="numeric" data-set="loyaltyN" value="'+st.loyaltyN+'"></label><label>Prêmio<input data-set="loyaltyPrize" value="'+esc(st.loyaltyPrize)+'"></label>');
-  h+=acc('rem','Avisos de horário',cfgSum('rem'),'<label>Avisar quantos minutos antes<input type="number" inputmode="numeric" data-set="remind" value="'+st.remind+'"></label><div class="stack"><button class="btn sec" data-act="notifOn">🔔 Ativar avisos no aparelho</button></div><p class="note" id="notifSt">'+notif+'</p><p class="note">Importante: sem servidor, o aviso só aparece com o app aberto (ou na tela de início recém-aberta). Para ser avisada com o app fechado, use o botão “Adicionar ao Calendário do celular” dentro do atendimento: o Calendário toca o alarme sozinho.</p>');
+  h+=acc('rem','Avisos de horário',cfgSum('rem'),'<label>Avisar quantos minutos antes<input type="number" inputmode="numeric" data-set="remind" value="'+st.remind+'"></label><div class="stack"><button class="btn sec" data-act="notifOn">Ativar avisos no aparelho</button></div><p class="note" id="notifSt">'+notif+'</p><p class="note">Importante: sem servidor, o aviso só aparece com o app aberto (ou na tela de início recém-aberta). Para ser avisada com o app fechado, use o botão “Adicionar ao Calendário do celular” dentro do atendimento: o Calendário toca o alarme sozinho.</p>');
   h+=acc('dep','Sinal e faltas',cfgSum('dep'),'<p class="note">O sinal garante o horário. O app sugere pedir sinal de cliente nova, de quem já faltou e de serviço longo.</p><label>Sua chave Pix (vai na mensagem de sinal)<input data-set="pixKey" value="'+esc(st.pixKey)+'" placeholder="CPF, e-mail, telefone ou chave aleatória"></label><label>Sinal sugerido (% do valor do serviço)<input type="number" inputmode="decimal" data-set="depPct" value="'+st.depPct+'"></label><label>Regra de cancelamento (vai na mensagem de sinal)<textarea data-set="policy" style="min-height:90px">'+esc(st.policy)+'</textarea></label>');
   h+=acc('ret','Hora de voltar',cfgSum('ret'),'<label>Chamar de volta quem está sem vir há (dias)<input type="number" inputmode="numeric" data-set="awayDays" value="'+st.awayDays+'"></label><p class="note">Para serviços com prazo de manutenção (ex.: alongamento, 21 dias), ajuste o campo “Voltar em (dias)” em Meus serviços.</p>');
   h+=acc('ref','Indicações',cfgSum('ref'),'<label>A cada quantas amigas indicadas ela ganha o prêmio<input type="number" inputmode="numeric" data-set="refN" value="'+st.refN+'"></label><label>Prêmio da indicação<input data-set="refPrize" value="'+esc(st.refPrize)+'"></label>');
   h+=acc('fix','Despesas fixas do mês',cfgSum('fix'),'<p class="note">Aluguel, MEI, internet, produtos de uso mensal… Entram no “Lucro real do mês” do Caixa. Não lance de novo como saída. Na última coluna, ponha de quantos em quantos meses você paga (vazio = todo mês). Ex.: R$ 90 a cada 6 meses entra como R$ 15 por mês.</p><div id="fixed">'+S.fixed.map(fixRow).join('')+'</div><div class="stack"><button class="btn sm sec" data-act="addFix">+ Despesa fixa</button>'+(fixPresetMissing()&&!CFG.demo?'<button class="btn sm" data-act="loadFix">Carregar despesas da Ana</button>':'')+'</div><p class="note">Total por mês: <b>'+money(fixedTotal())+'</b></p>');
   h+=acc('tpl','Mensagens prontas',cfgSum('tpl'),'<p class="note">'+tplHelp()+'</p>'+Object.keys(TPL_LABELS).map(function(k){return '<label>'+TPL_LABELS[k]+'<textarea data-tpl="'+k+'" style="min-height:130px">'+esc(S.templates[k])+'</textarea></label>'}).join(''));
   if(CFG.settingsHtml)h+=CFG.settingsHtml();
-  if(!isStandalone())h+=acc('ins','Instalar o app','','<p class="note">No Android (Chrome), instale para abrir direto da tela inicial, sem barra do navegador. No iPhone: Compartilhar &gt; Adicionar à Tela de Início.</p><div class="stack"><button class="btn" data-act="install">📲 Instalar app</button></div>');
-  h+=acc('ver','Versão do app',cfgSum('ver'),'<p class="note">Você está na versão <b>'+APP_VERSION+'</b>. Se uma novidade não apareceu, toque abaixo. Seus dados não são apagados.</p><div class="stack"><button class="btn sec" data-act="checkUpdate">🔄 Buscar atualização</button></div>');
+  if(!isStandalone())h+=acc('ins','Instalar o app','','<p class="note">No Android (Chrome), instale para abrir direto da tela inicial, sem barra do navegador. No iPhone: Compartilhar &gt; Adicionar à Tela de Início.</p><div class="stack"><button class="btn" data-act="install">Instalar app</button></div>');
+  h+=acc('ver','Versão do app',cfgSum('ver'),'<p class="note">Você está na versão <b>'+APP_VERSION+'</b>. Se uma novidade não apareceu, toque abaixo. Seus dados não são apagados.</p><div class="stack"><button class="btn sec" data-act="checkUpdate">Buscar atualização</button></div>');
   h+=acc('bkp','Backup dos dados','','<p class="note">Seus dados ficam só neste aparelho (inclui seus serviços e valores). Abra sempre pelo ícone da tela de início, para não separar os dados. Copie o backup de vez em quando e guarde no WhatsApp ou Notas. <b>As fotos dos clientes não entram neste backup</b> (são pesadas demais para texto): elas ficam guardadas só neste aparelho.'+(memoryOnly?' <b style="color:var(--warn)">Atenção: este navegador não está guardando dados agora.</b>':'')+'</p><div class="stack"><button class="btn sec" data-act="backup">Copiar backup</button><label>Restaurar: cole o backup aqui<textarea id="restoreTxt" placeholder="Cole o texto do backup"></textarea></label><button class="btn sec" data-act="restore">Restaurar backup</button></div>');
   h+='<div class="stack" style="margin-top:14px"><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
   sheet(h);
@@ -1390,7 +1498,7 @@ function genLink(){
   toast('Gerando…');
   AG.pack(buildLinkData()).then(function(frag){
     linkTxt=baseUrl()+'#'+frag;
-    sheet('<h3>🔗 Seu link de agendamento</h3><p class="note">Mande este link para as clientes. Ele mostra os horários livres <b>de agora</b>: gere um link novo depois de mudar serviços, horários ou quando a agenda mudar bastante (ideal: 1 vez por semana).</p><input id="lnkTxt" readonly value="'+esc(linkTxt)+'" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onfocus="this.select()"><p class="note" id="lnkSize">Tamanho: '+linkTxt.length+' caracteres.</p><div class="stack"><button class="btn sec" data-act="copyLink">Copiar link</button><a class="btn sec" id="lnkWa" style="text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="'+esc(shareHref())+'">Enviar pelo WhatsApp</a><a class="btn sec" style="text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="'+esc(linkTxt)+'">Ver como a cliente vê</a><div id="shortSt" class="note"></div><button class="btn sec" data-act="shortLink">✂️ Tentar encurtar de novo</button><p class="note">O link é encurtado automaticamente pelo serviço externo is.gd (por isso o link vai para lá). Se não conseguir, o link grande continua valendo. O link só tem seus serviços, preços, horários e horários ocupados ou bloqueados, sem nomes nem dados de clientes.</p><button class="btn sec" data-act="closeSheet">Fechar</button></div>');
+    sheet('<h3>🔗 Seu link de agendamento</h3><p class="note">Mande este link para as clientes. Ele mostra os horários livres <b>de agora</b>: gere um link novo depois de mudar serviços, horários ou quando a agenda mudar bastante (ideal: 1 vez por semana).</p><input id="lnkTxt" readonly value="'+esc(linkTxt)+'" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onfocus="this.select()"><p class="note" id="lnkSize">Tamanho: '+linkTxt.length+' caracteres.</p><div class="stack"><button class="btn sec" data-act="copyLink">Copiar link</button><a class="btn sec" id="lnkWa" style="text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="'+esc(shareHref())+'">Enviar pelo WhatsApp</a><a class="btn sec" style="text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="'+esc(linkTxt)+'">Ver como a cliente vê</a><div id="shortSt" class="note"></div><button class="btn sec" data-act="shortLink">Tentar encurtar de novo</button><p class="note">O link é encurtado automaticamente pelo serviço externo is.gd (por isso o link vai para lá). Se não conseguir, o link grande continua valendo. O link só tem seus serviços, preços, horários e horários ocupados ou bloqueados, sem nomes nem dados de clientes.</p><button class="btn sec" data-act="closeSheet">Fechar</button></div>');
     shortLink();
   });
 }
@@ -1409,7 +1517,7 @@ function shortLink(){
   try{fetch(api).then(function(r){return r.json()}).then(function(j){if(j&&j.shorturl)ok(j.shorturl);else throw 0}).catch(jsonp)}catch(e){jsonp()}
 }
 function reqPaste(){
-  sheet('<h3>📥 Aceitar pedido do WhatsApp</h3><p class="note">1) No WhatsApp, segure a mensagem da cliente e toque em <b>Copiar</b>. 2) Volte aqui e toque em <b>Colar do celular</b> (ou cole no campo). 3) Confira e toque em <b>Aceitar e agendar</b>.</p><div class="stack"><button class="btn" data-act="reqClip">📋 Colar do celular</button></div><label>Mensagem<textarea id="reqTxt" placeholder="Cole aqui a mensagem inteira"></textarea></label><div id="reqErr"></div><div class="stack"><button class="btn" data-act="reqRead">Ler pedido</button><button class="btn sec" data-act="reqManual">Preencher na mão</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>');
+  sheet('<h3>📥 Aceitar pedido do WhatsApp</h3><p class="note">1) No WhatsApp, segure a mensagem da cliente e toque em <b>Copiar</b>. 2) Volte aqui e toque em <b>Colar do celular</b> (ou cole no campo). 3) Confira e toque em <b>Aceitar e agendar</b>.</p><div class="stack"><button class="btn" data-act="reqClip">Colar do celular</button></div><label>Mensagem<textarea id="reqTxt" placeholder="Cole aqui a mensagem inteira"></textarea></label><div id="reqErr"></div><div class="stack"><button class="btn" data-act="reqRead">Ler pedido</button><button class="btn sec" data-act="reqManual">Preencher na mão</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>');
 }
 function reqClip(){
   try{navigator.clipboard.readText().then(function(t){document.getElementById('reqTxt').value=t;reqRead()},function(){toast('Toque no campo, segure e escolha Colar')})}catch(e){toast('Toque no campo, segure e escolha Colar')}
@@ -1426,7 +1534,7 @@ function reqForm(r){
   if(r.service&&!inList)opts.unshift(r.service);
   var cur=inList?names.filter(function(n){return AG.norm(n)===AG.norm(r.service)})[0]:r.service;
   sheet('<h3>Pedido de agendamento</h3>'+(miss.length?'<div class="warnbox">Não consegui ler '+miss.join(', ')+'. Preencha abaixo.</div>':'<p class="note">Confira os dados e toque em Aceitar.</p>')+
-    '<label>Nome da cliente<input id="rq_name" value="'+esc(r.name)+'" placeholder="Nome"></label><label>Serviço<select id="rq_sv">'+(r.service?'':'<option value="">Escolha…</option>')+opts.map(function(n){return '<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label><div class="row"><label>Dia<input type="date" id="rq_date" value="'+esc(r.date)+'"></label><label>Horário<input type="time" id="rq_time" value="'+esc(r.time)+'"></label></div><div id="rq_warn"></div><div class="stack"><button class="btn" data-act="reqCreate">✅ Aceitar e agendar</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>');
+    '<label>Nome da cliente<input id="rq_name" value="'+esc(r.name)+'" placeholder="Nome"></label><label>Serviço<select id="rq_sv">'+(r.service?'':'<option value="">Escolha…</option>')+opts.map(function(n){return '<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label><div class="row"><label>Dia<input type="date" id="rq_date" value="'+esc(r.date)+'"></label><label>Horário<input type="time" id="rq_time" value="'+esc(r.time)+'"></label></div><div id="rq_warn"></div><div class="stack"><button class="btn" data-act="reqCreate">Aceitar e agendar</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>');
   reqWarn();
 }
 function reqInfo(){
@@ -1664,7 +1772,7 @@ function receiptSheet(id){
   var a=apptById(id);if(!a)return;
   var c=clientById(a.clientId),t=receiptText(a);
   var h='<h3>🧾 Recibo</h3><label>Texto do recibo (pode ajustar)<textarea id="rcTxt" style="min-height:200px">'+esc(t)+'</textarea></label>';
-  h+='<div class="stack">'+(c?'<a class="btn" id="rcWa" href="'+esc(waHref(c,t))+'" target="_blank" rel="noopener">💬 Enviar no WhatsApp</a>':'')+'<button class="btn sec" data-act="rcCopy">Copiar texto</button><button class="btn sec" data-act="rcImg">🖼️ Compartilhar como imagem</button><button class="btn sec" data-act="appt" data-id="'+id+'">Voltar</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
+  h+='<div class="stack">'+(c?'<a class="btn" id="rcWa" href="'+esc(waHref(c,t))+'" target="_blank" rel="noopener">Enviar no WhatsApp</a>':'')+'<button class="btn sec" data-act="rcCopy">Copiar texto</button><button class="btn sec" data-act="rcImg">Compartilhar como imagem</button><button class="btn sec" data-act="appt" data-id="'+id+'">Voltar</button><button class="btn sec" data-act="closeSheet">Fechar</button></div>';
   sheet(h);
 }
 function rcImage(text,cb){
@@ -1689,7 +1797,7 @@ document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]'); if(!el)return;
   var act=el.getAttribute('data-act'), id=el.getAttribute('data-id');
   switch(act){
-    case 'tab':view=id;render();window.scrollTo(0,0);break;
+    case 'tab':view=id;render();window.scrollTo(0,0);(function(m){m.classList.remove('swap');void m.offsetWidth;m.classList.add('swap')})(document.getElementById('main'));break;
     case 'closeSheet':closeSheet();break;
     case 'newBlock':blockForm(null,id);break;
     case 'editBlock':blockForm(id);break;
