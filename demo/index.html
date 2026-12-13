@@ -9,12 +9,14 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161019">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="color-scheme" content="light dark">
+<script>(function(){try{var t=localStorage.getItem("meustudio.theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <title>Salão · Demonstração</title>
 <style>
 :root{--bg:#F5F3F2;--card:#FFFFFF;--card2:#F0EDEC;--line:#E6E1DF;--txt:#1D1B1C;--mut:#6B6567;--acc:#C2255C;--acc2:#C2255C;--gold:var(--mut);--plum:#C2255C;--plum2:#C2255C;--on-plum:#FFFFFF;--ok:#23753F;--warn:#8F5A00;--bad:#B3261E;--okbg:#E6F2EA;--warnbg:#FBF0D9;--badbg:#FBE7E5;--accbg:#FBE6EE;--shadow:none;--on-acc:#fff;--ease:cubic-bezier(.2,.8,.2,1);--serif:inherit}
-@media(prefers-color-scheme:dark){:root{--bg:#0F0D0E;--card:#1C191A;--card2:#262223;--line:#322D2F;--txt:#F3EFEF;--mut:#A9A1A4;--acc:#F06C9B;--acc2:#F06C9B;--plum:#F06C9B;--plum2:#F06C9B;--on-plum:#2A0E1A;--ok:#6FD49A;--warn:#E8B04A;--bad:#F28B82;--okbg:rgba(111,212,154,.12);--warnbg:rgba(232,176,74,.12);--badbg:rgba(242,139,130,.12);--accbg:rgba(240,108,155,.14);--on-acc:#2A0E1A;--shadow:none}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0F0D0E;--card:#1C191A;--card2:#262223;--line:#322D2F;--txt:#F3EFEF;--mut:#A9A1A4;--acc:#F06C9B;--acc2:#F06C9B;--plum:#F06C9B;--plum2:#F06C9B;--on-plum:#2A0E1A;--ok:#6FD49A;--warn:#E8B04A;--bad:#F28B82;--okbg:rgba(111,212,154,.12);--warnbg:rgba(232,176,74,.12);--badbg:rgba(242,139,130,.12);--accbg:rgba(240,108,155,.14);--on-acc:#2A0E1A;--shadow:none}}
+:root[data-theme=dark]{--bg:#0F0D0E;--card:#1C191A;--card2:#262223;--line:#322D2F;--txt:#F3EFEF;--mut:#A9A1A4;--acc:#F06C9B;--acc2:#F06C9B;--plum:#F06C9B;--plum2:#F06C9B;--on-plum:#2A0E1A;--ok:#6FD49A;--warn:#E8B04A;--bad:#F28B82;--okbg:rgba(111,212,154,.12);--warnbg:rgba(232,176,74,.12);--badbg:rgba(242,139,130,.12);--accbg:rgba(240,108,155,.14);--on-acc:#2A0E1A;--shadow:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 button,a,label,select,.chip{touch-action:manipulation}
 button,select,input{min-height:44px}
@@ -354,6 +356,19 @@ a{color:var(--acc)}
 #main.swap{animation:rise .18s ease-out both}
 .sheet{animation:sheetUp .26s var(--ease)}
 @media(prefers-reduced-motion:reduce){#main.swap{animation:none!important}}
+
+.cfg-t{font-size:16px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--txt)}
+/* ===== v27: menu em vidro com indicador deslizante ===== */
+nav{background:none;border:0;padding:0 12px calc(10px + env(safe-area-inset-bottom));pointer-events:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+nav .in{pointer-events:auto;position:relative;padding:5px;border-radius:24px;background:color-mix(in srgb,var(--card) 62%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid color-mix(in srgb,var(--txt) 10%,transparent);box-shadow:0 8px 28px -8px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.35);max-width:496px}
+nav button{position:relative;z-index:1;min-height:50px;border-radius:19px;transition:color .25s}
+nav button svg{transition:transform .3s var(--ease)}
+nav button.on svg{transform:translateY(-1px) scale(1.08)}
+#navInd{position:absolute;z-index:0;left:0;top:5px;bottom:5px;border-radius:19px;background:color-mix(in srgb,var(--acc) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 22%,transparent);pointer-events:none}
+#navInd.go{transition:transform .38s var(--ease),width .38s var(--ease)}
+.fab{bottom:calc(92px + env(safe-area-inset-bottom))}
+#toast{bottom:calc(112px + env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:reduce){#navInd.go{transition:none!important}nav button svg{transition:none!important}}
 </style>
 </head>
 <body>
@@ -405,7 +420,7 @@ function ensureStock(){
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
   S.stock.forEach(function(i){if(i.track==null)i.track=true});
 }
-var APP_VERSION='v26';
+var APP_VERSION='v27';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(sv.ret==null)sv.ret=DEFRET[sv.name]||0;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
@@ -797,6 +812,29 @@ function vCaixa(){
   }).join(''):'<div class="empty">Sem movimentações neste mês.</div>';
   return h;
 }
+/* ---------- tema (claro / escuro / automático): preferência guardada à parte, não mexe nos dados ---------- */
+function themePref(){try{var t=localStorage.getItem('meustudio.theme');return t==='dark'||t==='light'?t:'auto'}catch(e){return 'auto'}}
+function themeLabel(){return {auto:'Automático',light:'Claro',dark:'Escuro'}[themePref()]}
+function applyTheme(t){
+  var r=document.documentElement;
+  try{if(t==='auto')localStorage.removeItem('meustudio.theme');else localStorage.setItem('meustudio.theme',t)}catch(e){}
+  if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);
+  var dark=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',dark?'#0F0D0E':'#F5F3F2');m.removeAttribute('media')});
+  document.querySelectorAll('#thmChips .chip').forEach(function(c){var on=c.getAttribute('data-id')===t;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});
+  var sm=document.querySelector('[data-sum=thm]');if(sm)sm.textContent=themeLabel();
+}
+try{if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(themePref()==='auto')applyTheme('auto')})}catch(e){}
+/* indicador do menu: um único elemento que desliza até a aba ativa (só transform) */
+var navInd=null,navIndReady=false;
+function placeNavInd(box){
+  if(!navInd){navInd=document.createElement('i');navInd.id='navInd';navInd.setAttribute('aria-hidden','true')}
+  box.appendChild(navInd);
+  var on=box.querySelector('button.on');if(!on)return;
+  navInd.style.width=on.offsetWidth+'px';navInd.style.transform='translateX('+on.offsetLeft+'px)';
+  if(!navIndReady){requestAnimationFrame(function(){requestAnimationFrame(function(){navIndReady=true;navInd.classList.add('go')})})}
+}
+window.addEventListener('resize',function(){var b=document.getElementById('tabs');if(b&&navInd){navInd.classList.remove('go');placeNavInd(b);navInd.offsetWidth;navInd.classList.add('go')}});
 var TITLES={hoje:'Hoje',agenda:'Agenda',clientes:'Clientes',estoque:'Estoque',caixa:'Caixa'};
 function render(){
   var d=new Date();
@@ -805,7 +843,8 @@ function render(){
   document.getElementById('main').innerHTML=fn();
   var ICONS={'hoje': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>', 'agenda': '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'clientes': '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20c.4-3.4 3-5.5 6.2-5.5s5.8 2.1 6.2 5.5"/><path d="M16 5.3a3.4 3.4 0 0 1 0 6.4M18.2 14.8c1.8.8 3 2.6 3.2 5.2"/></svg>', 'estoque': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>', 'caixa': '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12.5" rx="3"/><circle cx="12" cy="12.25" r="2.6"/><path d="M6.5 9.5v.01M17.5 15v.01"/></svg>'};
   var tabs=[['hoje',ICONS.hoje,'Hoje'],['agenda',ICONS.agenda,'Agenda'],['clientes',ICONS.clientes,'Clientes'],['estoque',ICONS.estoque,'Estoque'],['caixa',ICONS.caixa,'Caixa']], lowN=lowItems().length;
-  document.getElementById('tabs').innerHTML=tabs.map(function(t){return '<button data-act="tab" data-id="'+t[0]+'" class="'+(view===t[0]?'on':'')+'"><span>'+t[1]+(t[0]==='estoque'&&lowN?'<i class="dot"></i>':'')+'</span>'+t[2]+'</button>'}).join('');
+  var tabsEl=document.getElementById('tabs');tabsEl.innerHTML=tabs.map(function(t){return '<button data-act="tab" data-id="'+t[0]+'" class="'+(view===t[0]?'on':'')+'"><span>'+t[1]+(t[0]==='estoque'&&lowN?'<i class="dot"></i>':'')+'</span>'+t[2]+'</button>'}).join('');
+  placeNavInd(tabsEl);
   var q=document.getElementById('q');
   if(q){q.addEventListener('input',function(){search=q.value;var pos=q.selectionStart;render();var n=document.getElementById('q');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}})}
 }
@@ -1321,6 +1360,7 @@ function cashForm(type,id){
 function settings(){
   var st=S.settings, notif=('Notification' in window)?(Notification.permission==='granted'?'✓ Avisos ativados':Notification.permission==='denied'?'Avisos bloqueados nas configurações do aparelho':'Avisos ainda não ativados'):'Este aparelho não permite avisos';
   var h='<h3>Configurações</h3><p class="note" style="margin-top:0">Toque em uma seção para abrir. Tudo é salvo automaticamente ao digitar.</p><div id="svcStatus" class="note" style="color:var(--ok,#2e7d32);font-weight:600;opacity:0;min-height:1.2em"></div><div id="setStatus" class="note" style="color:var(--ok);font-weight:600;opacity:0;min-height:1.2em"></div>';
+  h+=acc('thm','Aparência',themeLabel(),'<p class="note">Escolha como o app aparece. “Automático” segue o modo do seu celular.</p><div class="chips" id="thmChips">'+[['auto','Automático'],['light','Claro'],['dark','Escuro']].map(function(t){return '<button type="button" class="chip'+(themePref()===t[0]?' on':'')+'" data-act="theme" data-id="'+t[0]+'" aria-pressed="'+(themePref()===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>');
   h+=acc('svc','Meus serviços',cfgSum('svc'),'<p class="note">Toque num serviço para editar nome, preço, duração média (em minutos) e cor.</p><div id="svcs">'+S.services.map(svcRow).join('')+'</div><div class="row" style="margin:8px 0 4px"><button class="btn sm sec" data-act="addSvc">+ Serviço</button><button class="btn sm" data-act="saveSvcs">Salvar serviços</button></div>');
   h+=acc('hrs','Dias e horários de atendimento',cfgSum('hrs'),'<p class="note">Toque no dia para abrir ou fechar. Em cada dia aberto, escolha a hora que começa e a que termina. O intervalo (almoço) é opcional. Isso vale para a agenda, os horários livres, os avisos de conflito e o link de agendamento.</p><div id="wkrows">'+[0,1,2,3,4,5,6].map(wkRow).join('')+'</div><div class="stack" style="margin-top:10px"><button class="btn sec" data-act="wkCopy">Copiar o horário de segunda para todos os dias abertos</button></div><div id="wkWarn" class="note" style="color:var(--warn)">'+wkProblems()+'</div>');
   h+=acc('lnk','Agendamento por link',cfgSum('lnk'),'<p class="note">Gere um link para suas clientes escolherem serviço, dia e horário livre. O pedido chega no seu WhatsApp e você confirma na mão.</p><label>Nome do studio<input data-set="studioName" value="'+esc(st.studioName)+'" placeholder="'+(CFG.demo?'Ex.: Studio Lavanda':'Ex.: Studio Lavanda')+'"></label><label>Seu WhatsApp (com DDD)<input type="tel" inputmode="tel" data-set="waNum" value="'+esc(st.waNum)+'" placeholder="(11) 99999-9999"></label><div class="stack"><button class="btn" data-act="genLink">Gerar link de agendamento</button></div><p class="note">O link usa seus serviços, dias e horários de atendimento e os horários já ocupados ou bloqueados dos próximos 21 dias. Ele não leva nomes nem dados de clientes.</p>');
@@ -1770,6 +1810,7 @@ document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]'); if(!el)return;
   var act=el.getAttribute('data-act'), id=el.getAttribute('data-id');
   switch(act){
+    case 'theme':applyTheme(id);break;
     case 'tab':view=id;render();window.scrollTo(0,0);(function(m){m.classList.remove('swap');void m.offsetWidth;m.classList.add('swap')})(document.getElementById('main'));break;
     case 'closeSheet':closeSheet();break;
     case 'newBlock':blockForm(null,id);break;
