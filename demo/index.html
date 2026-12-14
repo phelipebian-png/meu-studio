@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salão Demo">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF6F2">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161019">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F2EF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="color-scheme" content="light dark">
 <script>(function(){try{var t=localStorage.getItem("meustudio.theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()</script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Salão · Demonstração</title>
 <style>
 :root{--bg:#F5F3F2;--card:#FFFFFF;--card2:#F0EDEC;--line:#E6E1DF;--txt:#1D1B1C;--mut:#6B6567;--acc:#C2255C;--acc2:#C2255C;--gold:var(--mut);--plum:#C2255C;--plum2:#C2255C;--on-plum:#FFFFFF;--ok:#23753F;--warn:#8F5A00;--bad:#B3261E;--okbg:#E6F2EA;--warnbg:#FBF0D9;--badbg:#FBE7E5;--accbg:#FBE6EE;--shadow:none;--on-acc:#fff;--ease:cubic-bezier(.2,.8,.2,1);--serif:inherit}
@@ -369,9 +369,71 @@ nav button.on svg{transform:translateY(-1px) scale(1.08)}
 .fab{bottom:calc(92px + env(safe-area-inset-bottom))}
 #toast{bottom:calc(112px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){#navInd.go{transition:none!important}nav button svg{transition:none!important}}
+
+/* ===== v28: identidade da marca (preto e branco da logo), abertura e bloqueio ===== */
+:root{--bg:#F4F2EF;--card:#FFFFFF;--card2:#ECE9E5;--line:#E2DED9;--txt:#111111;--mut:#6A6662;--acc:#111111;--acc2:#111111;--plum:#111111;--plum2:#111111;--on-plum:#FFFFFF;--on-acc:#FFFFFF;--accbg:#ECE9E5;--inv:1}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000000;--card:#121212;--card2:#1D1D1D;--line:#2A2A2A;--txt:#F5F3F0;--mut:#9C9893;--acc:#FFFFFF;--acc2:#FFFFFF;--plum:#FFFFFF;--plum2:#FFFFFF;--on-plum:#000000;--on-acc:#000000;--accbg:rgba(255,255,255,.09);--inv:0}}
+:root[data-theme=dark]{--bg:#000000;--card:#121212;--card2:#1D1D1D;--line:#2A2A2A;--txt:#F5F3F0;--mut:#9C9893;--acc:#FFFFFF;--acc2:#FFFFFF;--plum:#FFFFFF;--plum2:#FFFFFF;--on-plum:#000000;--on-acc:#000000;--accbg:rgba(255,255,255,.09);--inv:0}
+:root{--focus:0 0 0 3px color-mix(in srgb,var(--txt) 18%,transparent)}
+header h1{font-weight:300;font-size:32px;letter-spacing:-.02em}
+.hdl{display:flex;align-items:center;gap:14px;min-width:0}
+.mk{width:40px;height:auto;flex:none;filter:invert(var(--inv))}
+.hero .big{font-weight:300}
+.hero{background:#111;color:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero{background:#1B1B1B;color:#F5F3F0;border:1px solid #2E2E2E}}
+:root[data-theme=dark] .hero{background:#1B1B1B;color:#F5F3F0;border:1px solid #2E2E2E}
+.card.next{box-shadow:inset 3px 0 0 var(--txt)}
+nav button.on,nav button.on svg{color:var(--txt);stroke:var(--txt)}
+#navInd{background:color-mix(in srgb,var(--txt) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--txt) 12%,transparent)}
+.fab{background:var(--txt);color:var(--bg)}
+.chip.on,.dbtn.on,.cal button.sel,.btn,.loy i.on{background:var(--txt);color:var(--bg)}
+a.btn{color:var(--bg)}
+.btn.sec{background:var(--card);color:var(--txt)}
+.btn.bad{background:var(--badbg);color:var(--bad)}
+.cal button.tod{color:var(--txt);box-shadow:inset 0 0 0 1.5px var(--txt)}
+.cal button.sel i{background:var(--bg)}
+.cal button.sel.tod{color:var(--bg);box-shadow:none}
+.bar i{background:var(--txt)}
+a{color:var(--txt);text-decoration-color:var(--mut)}
+.badge.vip,.badge.novo{color:var(--txt);background:var(--card2)}
+.dot{background:var(--txt)}
+.item.bd-today{background:var(--card2)}
+.mnav button,.icon{color:var(--txt)}
+input:focus,select:focus,textarea:focus{border-color:var(--txt)}
+:focus-visible{outline-color:var(--txt)}
+/* abertura e bloqueio: sempre sobre preto, como a logo */
+#gate{position:fixed;inset:0;z-index:99999;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;overflow:auto;-webkit-overflow-scrolling:touch;transition:opacity .55s ease,visibility .55s;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom)}
+#gate.out{opacity:0;visibility:hidden;pointer-events:none}
+#gate.cover{transition:none}
+#gate .gc{display:flex;flex-direction:column;align-items:center;width:100%;max-width:340px;margin:auto}
+#gate .gl{width:min(62vw,270px);height:auto;display:block;opacity:0;animation:glIn 1.1s .1s cubic-bezier(.2,.7,.2,1) forwards;transition:width .5s var(--ease)}
+#gate .gw{font-size:34px;font-weight:200;letter-spacing:.04em;opacity:0;animation:glIn 1.1s .1s ease forwards}
+#gate.cover .gl,#gate.cover .gw{animation:none;opacity:1}
+#gate.lock .gl{width:min(42vw,170px)}
+@keyframes glIn{from{opacity:0;transform:translateY(8px) scale(.985);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+#gu{width:100%;display:none;flex-direction:column;align-items:center;gap:18px;margin-top:26px;animation:glIn .5s ease both}
+#gate.lock #gu{display:flex}
+#gate .gbio{width:100%;border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:14px;padding:15px 16px;font:inherit;font-weight:500;font-size:16px;min-height:50px;letter-spacing:.01em}
+#gate .gbio:active{background:rgba(255,255,255,.12)}
+#gate .gdots{display:flex;gap:16px;height:14px}
+#gate .gdots i{width:13px;height:13px;border-radius:50%;border:1.2px solid rgba(255,255,255,.7);transition:background .12s}
+#gate .gdots i.on{background:#fff}
+#gate .gdots.bad{animation:gshake .35s}
+@keyframes gshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+#gate .gpad{display:grid;grid-template-columns:repeat(3,72px);gap:12px 22px;justify-content:center}
+#gate .gpad button{width:72px;height:72px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:28px;font-weight:300;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#gate .gpad button:active{background:rgba(255,255,255,.26)}
+#gate .gpad button.e{background:none;pointer-events:none}
+#gate .gpad button.x{background:none;font-size:20px}
+#gate .gmsg{min-height:20px;margin:0;font-size:14px;color:rgba(255,255,255,.7);text-align:center}
+html.locked #app,html.locked nav,html.locked #sheetWrap,html.locked #alertBar,html.locked #toast{visibility:hidden}
+@media(max-height:640px){#gate .gpad{grid-template-columns:repeat(3,60px);gap:8px 18px}#gate .gpad button{width:60px;height:60px;font-size:24px}#gu{gap:12px;margin-top:14px}}
+@media(prefers-reduced-motion:reduce){#gate .gl,#gate .gw,#gu{animation:none;opacity:1;filter:none;transform:none}#gate{transition:none}}
+.sechip{font-size:13px;color:var(--mut);margin:0 0 8px}
 </style>
 </head>
 <body>
+<div id="gate" role="dialog" aria-label="Abertura do aplicativo"><div class="gc"><div class="gw">Salão</div><div id="gu"></div></div></div>
 <div id="app"><header id="top"></header><main id="main"></main></div>
 <nav><div class="in" id="tabs"></div></nav>
 <div id="sheetWrap"></div>
@@ -420,7 +482,7 @@ function ensureStock(){
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
   S.stock.forEach(function(i){if(i.track==null)i.track=true});
 }
-var APP_VERSION='v27';
+var APP_VERSION='v28';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(sv.ret==null)sv.ret=DEFRET[sv.name]||0;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
@@ -516,7 +578,7 @@ function notify(title,body){
   var bar=document.getElementById('alertBar');
   if(bar)bar.innerHTML='<button data-act="dismissAlert">⏰ '+esc(title)+'<small>'+esc(body)+'</small></button>';
   try{if('Notification' in window&&Notification.permission==='granted'){
-    if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(function(r){r.showNotification(title,{body:body,icon:'../icon-192.png',tag:title})}).catch(function(){try{new Notification(title,{body:body})}catch(e){}})}
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(function(r){r.showNotification(title,{body:body,icon:'icon-192.png',tag:title})}).catch(function(){try{new Notification(title,{body:body})}catch(e){}})}
     else new Notification(title,{body:body});
   }}catch(e){}
 }
@@ -820,7 +882,7 @@ function applyTheme(t){
   try{if(t==='auto')localStorage.removeItem('meustudio.theme');else localStorage.setItem('meustudio.theme',t)}catch(e){}
   if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);
   var dark=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',dark?'#0F0D0E':'#F5F3F2');m.removeAttribute('media')});
+  document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',dark?'#000000':'#F4F2EF');m.removeAttribute('media')});
   document.querySelectorAll('#thmChips .chip').forEach(function(c){var on=c.getAttribute('data-id')===t;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});
   var sm=document.querySelector('[data-sum=thm]');if(sm)sm.textContent=themeLabel();
 }
@@ -838,7 +900,7 @@ window.addEventListener('resize',function(){var b=document.getElementById('tabs'
 var TITLES={hoje:'Hoje',agenda:'Agenda',clientes:'Clientes',estoque:'Estoque',caixa:'Caixa'};
 function render(){
   var d=new Date();
-  document.getElementById('top').innerHTML='<div><h1>'+TITLES[view]+'</h1><small>'+d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+'</small></div><button class="icon" data-act="settings" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>';
+  document.getElementById('top').innerHTML='<div class="hdl">'+(CFG.demo?'':'<img class="mk" src="marca/monograma.png" alt="">')+'<div><h1>'+TITLES[view]+'</h1><small>'+d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+'</small></div></div><button class="icon" data-act="settings" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>';
   var fn={hoje:vHoje,agenda:vAgenda,clientes:vClientes,estoque:vEstoque,caixa:vCaixa}[view];
   document.getElementById('main').innerHTML=fn();
   var ICONS={'hoje': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>', 'agenda': '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'clientes': '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20c.4-3.4 3-5.5 6.2-5.5s5.8 2.1 6.2 5.5"/><path d="M16 5.3a3.4 3.4 0 0 1 0 6.4M18.2 14.8c1.8.8 3 2.6 3.2 5.2"/></svg>', 'estoque': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>', 'caixa': '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12.5" rx="3"/><circle cx="12" cy="12.25" r="2.6"/><path d="M6.5 9.5v.01M17.5 15v.01"/></svg>'};
@@ -1244,8 +1306,8 @@ function ptCollage(blobs,f){
     var n=ims.length,cols=n===1?1:(n<=4&&n!==3)?2:3,rows=Math.ceil(n/cols),W=1080,P=40,G=12,HD=170,FT=110;
     var cw=Math.floor((W-2*P-G*(cols-1))/cols),ch=Math.round(cw*1.25),H=HD+rows*ch+(rows-1)*G+FT+P/2;
     var cv=document.createElement('canvas');cv.width=W;cv.height=H;var cx=cv.getContext('2d');
-    var g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#2a1535');g.addColorStop(1,'#14101f');cx.fillStyle=g;cx.fillRect(0,0,W,H);
-    cx.textAlign='center';cx.fillStyle='#f6c1d8';cx.font='700 58px Inter,-apple-system,Helvetica,Arial,sans-serif';
+    var g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#1b1b1b');g.addColorStop(1,'#000000');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+    cx.textAlign='center';cx.fillStyle='#ffffff';cx.font='700 58px Inter,-apple-system,Helvetica,Arial,sans-serif';
     cx.fillText('Seus momentos, '+f.nome,W/2,100);
     cx.fillStyle='#d6cde8';cx.font='400 30px Inter,-apple-system,Helvetica,Arial,sans-serif';
     cx.fillText(n+' lembrança'+(n>1?'s':'')+' dos nossos atendimentos',W/2,148);
@@ -1254,7 +1316,7 @@ function ptCollage(blobs,f){
       var x=P+off+col*(cw+G),y=HD+r*(ch+G);
       cx.save();cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,cw,ch,22);else cx.rect(x,y,cw,ch);cx.clip();ptCover(cx,im,x,y,cw,ch);cx.restore();
     });
-    cx.fillStyle='#e879a9';cx.font='700 34px Inter,-apple-system,Helvetica,Arial,sans-serif';
+    cx.fillStyle='#ffffff';cx.font='700 34px Inter,-apple-system,Helvetica,Arial,sans-serif';
     cx.fillText('💅 '+(f.studio||'Volte logo!'),W/2,H-FT/2-P/4+16);
     return new Promise(function(res,rej){cv.toBlob(function(b){b?res(b):rej(new Error('toBlob'))},'image/jpeg',0.88)});
   });
@@ -1358,11 +1420,13 @@ function cashForm(type,id){
   sheet(h);
 }
 function settings(){
+  secPinForm=false;
   var st=S.settings, notif=('Notification' in window)?(Notification.permission==='granted'?'✓ Avisos ativados':Notification.permission==='denied'?'Avisos bloqueados nas configurações do aparelho':'Avisos ainda não ativados'):'Este aparelho não permite avisos';
   var h='<h3>Configurações</h3><p class="note" style="margin-top:0">Toque em uma seção para abrir. Tudo é salvo automaticamente ao digitar.</p><div id="svcStatus" class="note" style="color:var(--ok,#2e7d32);font-weight:600;opacity:0;min-height:1.2em"></div><div id="setStatus" class="note" style="color:var(--ok);font-weight:600;opacity:0;min-height:1.2em"></div>';
   h+=acc('thm','Aparência',themeLabel(),'<p class="note">Escolha como o app aparece. “Automático” segue o modo do seu celular.</p><div class="chips" id="thmChips">'+[['auto','Automático'],['light','Claro'],['dark','Escuro']].map(function(t){return '<button type="button" class="chip'+(themePref()===t[0]?' on':'')+'" data-act="theme" data-id="'+t[0]+'" aria-pressed="'+(themePref()===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>');
   h+=acc('svc','Meus serviços',cfgSum('svc'),'<p class="note">Toque num serviço para editar nome, preço, duração média (em minutos) e cor.</p><div id="svcs">'+S.services.map(svcRow).join('')+'</div><div class="row" style="margin:8px 0 4px"><button class="btn sm sec" data-act="addSvc">+ Serviço</button><button class="btn sm" data-act="saveSvcs">Salvar serviços</button></div>');
   h+=acc('hrs','Dias e horários de atendimento',cfgSum('hrs'),'<p class="note">Toque no dia para abrir ou fechar. Em cada dia aberto, escolha a hora que começa e a que termina. O intervalo (almoço) é opcional. Isso vale para a agenda, os horários livres, os avisos de conflito e o link de agendamento.</p><div id="wkrows">'+[0,1,2,3,4,5,6].map(wkRow).join('')+'</div><div class="stack" style="margin-top:10px"><button class="btn sec" data-act="wkCopy">Copiar o horário de segunda para todos os dias abertos</button></div><div id="wkWarn" class="note" style="color:var(--warn)">'+wkProblems()+'</div>');
+  h+=acc('sec','Segurança',cfgSum('sec'),'<div id="secBody">'+secHtml()+'</div>');
   h+=acc('lnk','Agendamento por link',cfgSum('lnk'),'<p class="note">Gere um link para suas clientes escolherem serviço, dia e horário livre. O pedido chega no seu WhatsApp e você confirma na mão.</p><label>Nome do studio<input data-set="studioName" value="'+esc(st.studioName)+'" placeholder="'+(CFG.demo?'Ex.: Studio Lavanda':'Ex.: Studio Lavanda')+'"></label><label>Seu WhatsApp (com DDD)<input type="tel" inputmode="tel" data-set="waNum" value="'+esc(st.waNum)+'" placeholder="(11) 99999-9999"></label><div class="stack"><button class="btn" data-act="genLink">Gerar link de agendamento</button></div><p class="note">O link usa seus serviços, dias e horários de atendimento e os horários já ocupados ou bloqueados dos próximos 21 dias. Ele não leva nomes nem dados de clientes.</p>');
   h+=acc('fee','Taxas da maquininha',cfgSum('fee'),'<div class="row"><label>Crédito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeCredit" value="'+st.feeCredit+'"></label><label>Débito (%)<input type="number" inputmode="decimal" step="0.01" data-set="feeDebit" value="'+st.feeDebit+'"></label></div><p class="note">Ao concluir um atendimento pago no crédito ou no débito, o app calcula a taxa e mostra o líquido no Caixa. Mudar o percentual vale só para os próximos pagamentos.</p>');
   h+=acc('loy','Cartão fidelidade',cfgSum('loy'),'<label>A cada quantos atendimentos ganha o prêmio<input type="number" inputmode="numeric" data-set="loyaltyN" value="'+st.loyaltyN+'"></label><label>Prêmio<input data-set="loyaltyPrize" value="'+esc(st.loyaltyPrize)+'"></label>');
@@ -1411,6 +1475,7 @@ function cfgSum(id){
     case 'fix':n=S.fixed.length;var t=fixedTotal();return n?n+' · R$ '+t.toLocaleString('pt-BR',{maximumFractionDigits:2}):'nenhuma';
     case 'tpl':return Object.keys(TPL_LABELS).length+' modelos';
     case 'ver':return APP_VERSION;
+    case 'sec':var lc=lockCfg();return lc?(lc.cred?'Face ID / digital + PIN':'PIN'):'desligado';
   }return ''}
 function sumRefresh(){document.querySelectorAll('[data-sum]').forEach(function(e){e.textContent=cfgSum(e.getAttribute('data-sum'))})}
 
@@ -1790,8 +1855,8 @@ function receiptSheet(id){
 }
 function rcImage(text,cb){
   var lines=text.split('\n'),W=800,P=48,LH=46,H=P*2+lines.length*LH,cv=document.createElement('canvas');cv.width=W;cv.height=H;
-  var x=cv.getContext('2d'),g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#2a1530');g.addColorStop(1,'#1a1a23');x.fillStyle=g;x.fillRect(0,0,W,H);
-  lines.forEach(function(l,i){x.font=i===0?'bold 36px sans-serif':'28px sans-serif';x.fillStyle=i===0?'#e879a9':'#f3f1f6';x.fillText(l,P,P+34+i*LH,W-P*2)});
+  var x=cv.getContext('2d'),g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#1b1b1b');g.addColorStop(1,'#000000');x.fillStyle=g;x.fillRect(0,0,W,H);
+  lines.forEach(function(l,i){x.font=i===0?'bold 36px sans-serif':'28px sans-serif';x.fillStyle=i===0?'#ffffff':'#d8d5d1';x.fillText(l,P,P+34+i*LH,W-P*2)});
   cv.toBlob(cb,'image/png');
 }
 function rcShare(){
@@ -1811,6 +1876,12 @@ document.addEventListener('click',function(e){
   var act=el.getAttribute('data-act'), id=el.getAttribute('data-id');
   switch(act){
     case 'theme':applyTheme(id);break;
+    case 'secOn':secOn();break;
+    case 'secBio':secBio();break;
+    case 'secOff':secOff();break;
+    case 'secPin':secPinForm=true;secRefresh();break;
+    case 'secPinSave':secPinSave();break;
+    case 'secAfter':secAfter(+id);break;
     case 'tab':view=id;render();window.scrollTo(0,0);(function(m){m.classList.remove('swap');void m.offsetWidth;m.classList.add('swap')})(document.getElementById('main'));break;
     case 'closeSheet':closeSheet();break;
     case 'newBlock':blockForm(null,id);break;
@@ -1979,6 +2050,138 @@ function deepLink(){
 }
 var bridgeTxt='';
 window.addEventListener('hashchange',deepLink);
+
+/* ---------- v28: abertura com a logo + bloqueio (Face ID / digital via WebAuthn, com PIN de reserva) ---------- */
+var LK=CFG.lockKey||'meustudio.lock',bioOk=false,secPinForm=false;
+function lockCfg(){try{var o=JSON.parse(localStorage.getItem(LK)||'null');return o&&o.pin?o:null}catch(e){return null}}
+function lockSave(o){try{if(o)localStorage.setItem(LK,JSON.stringify(o));else localStorage.removeItem(LK)}catch(e){}}
+function b64u(buf){var b=new Uint8Array(buf),s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var r=atob(t),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+function rndBytes(n){var a=new Uint8Array(n);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(var i=0;i<n;i++)a[i]=Math.floor(Math.random()*256);return a}
+function hashPin(salt,pin){
+  var str=salt+':'+pin;
+  if(window.crypto&&crypto.subtle&&window.TextEncoder)return crypto.subtle.digest('SHA-256',new TextEncoder().encode(str)).then(b64u);
+  var h=5381;for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return Promise.resolve('x'+h);
+}
+function bioCheck(){
+  try{if(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable&&navigator.credentials){return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(v){bioOk=!!v;return bioOk}).catch(function(){return false})}}catch(e){}
+  return Promise.resolve(false);
+}
+function bioCreate(){
+  return navigator.credentials.create({publicKey:{
+    challenge:rndBytes(32),rp:{name:document.title||'Salão',id:location.hostname},
+    user:{id:rndBytes(16),name:'studio',displayName:'Studio'},
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},
+    timeout:60000,attestation:'none'}}).then(function(c){return b64u(c.rawId)});
+}
+function bioAuth(id){
+  return navigator.credentials.get({publicKey:{
+    challenge:rndBytes(32),allowCredentials:[{type:'public-key',id:unb64u(id),transports:['internal']}],
+    userVerification:'required',timeout:60000}});
+}
+/* --- tela do portão --- */
+var gate=document.getElementById('gate'),gu=document.getElementById('gu');
+var G={pin:'',fails:0,until:0,hiddenAt:0,busy:false,shown:false};
+function gateOut(){
+  document.documentElement.classList.remove('locked');
+  gate.classList.remove('lock');gate.classList.add('out');gate.setAttribute('aria-hidden','true');G.pin='';
+}
+function gateMsg(t){var m=gu.querySelector('.gmsg');if(m)m.textContent=t||''}
+function gateDots(){var d=gu.querySelectorAll('.gdots i');for(var i=0;i<d.length;i++)d[i].classList.toggle('on',i<G.pin.length)}
+function gateLock(auto){
+  var c=lockCfg();if(!c){gateOut();return}
+  document.documentElement.classList.add('locked');
+  gate.classList.remove('out','cover');gate.removeAttribute('aria-hidden');gate.classList.add('lock');
+  var pad='';['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(function(k){pad+=k===''?'<button class="e" tabindex="-1" aria-hidden="true"></button>':'<button type="button" data-g="'+(k==='⌫'?'del':'k')+'" data-k="'+k+'"'+(k==='⌫'?' class="x" aria-label="Apagar"':'')+'>'+k+'</button>'});
+  gu.innerHTML=(c.cred?'<button type="button" class="gbio" data-g="bio">Entrar com Face ID ou digital</button>':'')+'<div class="gdots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="gmsg" role="status">'+(c.cred?'ou digite seu PIN':'Digite seu PIN')+'</p><div class="gpad">'+pad+'</div>';
+  G.pin='';
+  if(auto&&c.cred)setTimeout(gateBio,350);
+}
+function gateBio(){
+  var c=lockCfg();if(!c||!c.cred||G.busy)return;G.busy=true;
+  var done=function(){G.busy=false};
+  try{bioAuth(c.cred).then(function(){done();gateOut()}).catch(function(e){done();if(e&&e.name==='NotAllowedError')gateMsg('Não reconheci. Tente de novo ou use o PIN.');else gateMsg('Biometria indisponível agora. Use o PIN.')})}catch(e){done();gateMsg('Biometria indisponível agora. Use o PIN.')}
+}
+function gateKey(k){
+  var c=lockCfg();if(!c)return;
+  if(Date.now()<G.until){gateMsg('Muitas tentativas. Aguarde '+Math.ceil((G.until-Date.now())/1000)+' s');return}
+  if(G.pin.length>=4)return;
+  G.pin+=k;gateDots();
+  if(G.pin.length===4){
+    var typed=G.pin;
+    hashPin(c.pin.s,typed).then(function(h){
+      if(h===c.pin.h){G.fails=0;gateOut();return}
+      G.fails++;G.pin='';var d=gu.querySelector('.gdots');
+      if(d){d.classList.add('bad');setTimeout(function(){d.classList.remove('bad');gateDots()},380)}
+      if(G.fails>=5){G.until=Date.now()+30000;G.fails=0;gateMsg('Muitas tentativas. Aguarde 30 s')}else gateMsg('PIN incorreto')
+    });
+  }
+}
+gate.addEventListener('click',function(e){
+  var b=e.target.closest('[data-g]');if(!b)return;var a=b.getAttribute('data-g');
+  if(a==='bio')gateBio();else if(a==='k')gateKey(b.getAttribute('data-k'));
+  else if(a==='del'){G.pin=G.pin.slice(0,-1);gateDots()}
+});
+document.addEventListener('keydown',function(e){if(!gate.classList.contains('lock'))return;if(/^\d$/.test(e.key))gateKey(e.key);else if(e.key==='Backspace'){G.pin=G.pin.slice(0,-1);gateDots()}});
+/* abertura: a logo aparece, depois entra no app (ou pede o desbloqueio) */
+(function(){
+  var c=lockCfg();if(c)document.documentElement.classList.add('locked');
+  var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var wait=Math.max(rm?200:1500-(window.performance&&performance.now?performance.now():0),200);
+  setTimeout(function(){if(lockCfg())gateLock(true);else gateOut()},wait);
+})();
+document.addEventListener('visibilitychange',function(){
+  var c=lockCfg();
+  if(document.hidden){G.hiddenAt=Date.now();if(c){gate.classList.remove('out','lock');gate.classList.add('cover');gate.setAttribute('aria-hidden','true')}return}
+  if(!c){gateOut();return}
+  var away=(Date.now()-G.hiddenAt)/1000;
+  if(G.hiddenAt&&away<(c.after==null?60:c.after)&&!gate.classList.contains('lock')){gate.classList.remove('cover');gateOut()}
+  else{gate.classList.remove('cover');gateLock(true)}
+});
+/* --- Configurações > Segurança --- */
+function secHtml(){
+  var c=lockCfg(),h='';
+  if(!c||secPinForm){
+    h+='<p class="note">'+(c?'Escolha um novo PIN de 4 números.':'Peça Face ID ou digital toda vez que abrir o app. Seus dados ficam só neste aparelho; o bloqueio é uma barreira a mais para quem pegar o seu celular.')+'</p>';
+    h+='<label>'+(c?'Novo PIN':'Crie um PIN de 4 números (reserva)')+'<input id="sp1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label><label>Repita o PIN<input id="sp2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>';
+    h+='<div class="stack"><button class="btn" data-act="'+(c?'secPinSave':'secOn')+'">'+(c?'Salvar PIN':'Ativar bloqueio')+'</button></div>';
+    if(!c)h+='<p class="note">'+(bioOk?'Em seguida o aparelho vai pedir para você confirmar o Face ID ou a digital.':'Este aparelho não oferece Face ID ou digital para o app. O bloqueio vai usar só o PIN.')+' Anote o PIN: se esquecer, só apagando os dados do app para voltar a entrar.</p>';
+    return h;
+  }
+  h+='<p class="note"><b>Bloqueio ativo.</b> '+(c.cred?'Face ID ou digital e PIN de reserva.':'PIN de 4 números.')+'</p>';
+  h+='<label>Pedir de novo</label><div class="chips">'+[[0,'Ao sair do app'],[60,'Após 1 min'],[300,'Após 5 min']].map(function(o){var on=(c.after==null?60:c.after)===o[0];return '<button type="button" class="chip'+(on?' on':'')+'" data-act="secAfter" data-id="'+o[0]+'" aria-pressed="'+on+'">'+o[1]+'</button>'}).join('')+'</div>';
+  h+='<div class="stack">'+(!c.cred&&bioOk?'<button class="btn" data-act="secBio">Ativar Face ID ou digital</button>':'')+(c.cred?'<button class="btn sec" data-act="secBio">Refazer Face ID ou digital</button>':'')+'<button class="btn sec" data-act="secPin">Trocar PIN</button><button class="btn bad" data-act="secOff">Desligar bloqueio</button></div>';
+  if(!bioOk)h+='<p class="note">Este aparelho não oferece Face ID ou digital para o app; o desbloqueio é só pelo PIN.</p>';
+  return h;
+}
+function secRefresh(){var b=document.getElementById('secBody');if(b)b.innerHTML=secHtml();var m=document.querySelector('[data-sum=sec]');if(m)m.textContent=cfgSum('sec')}
+function secOn(){
+  var a=(document.getElementById('sp1')||{}).value||'',b=(document.getElementById('sp2')||{}).value||'';
+  if(!/^\d{4}$/.test(a)){toast('O PIN precisa ter 4 números');return}
+  if(a!==b){toast('Os dois PINs não são iguais');return}
+  var bp=bioOk?bioCreate():Promise.resolve(null);   /* chamado já no toque, para o iPhone aceitar */
+  var salt=b64u(rndBytes(12));
+  hashPin(salt,a).then(function(h){
+    lockSave({pin:{s:salt,h:h},cred:null,after:60});secRefresh();
+    return bp.then(function(id){var c=lockCfg();if(c&&id){c.cred=id;lockSave(c)}secRefresh();toast(id?'Bloqueio ativado com Face ID ou digital':'Bloqueio ativado com PIN')},function(){secRefresh();toast('Bloqueio ativado com PIN. A biometria não foi configurada')});
+  });
+}
+function secBio(){
+  var c=lockCfg();if(!c||!bioOk)return;
+  bioCreate().then(function(id){c.cred=id;lockSave(c);secRefresh();toast('Face ID ou digital configurado')},function(){toast('Não consegui configurar a biometria')});
+}
+function secPinSave(){
+  var c=lockCfg();if(!c)return;
+  var a=(document.getElementById('sp1')||{}).value||'',b=(document.getElementById('sp2')||{}).value||'';
+  if(!/^\d{4}$/.test(a)){toast('O PIN precisa ter 4 números');return}
+  if(a!==b){toast('Os dois PINs não são iguais');return}
+  var salt=b64u(rndBytes(12));
+  hashPin(salt,a).then(function(h){c.pin={s:salt,h:h};lockSave(c);secPinForm=false;secRefresh();toast('PIN trocado')});
+}
+function secOff(){if(confirm('Desligar o bloqueio do app?')){lockSave(null);secPinForm=false;secRefresh();toast('Bloqueio desligado')}}
+function secAfter(n){var c=lockCfg();if(!c)return;c.after=n;lockSave(c);secRefresh()}
+bioCheck();
 load();try{var tq=new URLSearchParams(location.search).get('tab');if(tq&&{hoje:1,agenda:1,clientes:1,estoque:1,caixa:1}[tq])view=tq}catch(e){}render();tick();deepLink();setInterval(tick,30000);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 var swReg=null,hadCtl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),reloading=false;
 function showUpdate(){var bar=document.getElementById('alertBar');if(bar)bar.innerHTML='<button data-act="doReload">🔄 Nova versão do app<small>Toque aqui para atualizar</small></button>'}

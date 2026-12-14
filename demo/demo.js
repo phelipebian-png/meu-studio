@@ -8,10 +8,11 @@ var CF=window.STUDIO_CFG=window.STUDIO_CFG||{};
 CF.demo=true;
 CF.key='meustudio.demo.v1';
 CF.instKey='meustudio.demo.inst';
+CF.lockKey='meustudio.demo.lock';
 CF.idb='studio-demo-photos';
 CF.cachePrefix='demo-';
 CF.sw='sw.js';
-CF.agendar='../agendar/';
+CF.agendar='../agendar/?demo=1';
 /* restauração pedida: apaga só as chaves DA DEMO antes do app carregar (o app regrava ao sair da página, por isso não dá para apagar na hora) */
 try{if(localStorage.getItem('meustudio.demo.reset')==='1'){localStorage.removeItem(CF.key);localStorage.removeItem('meustudio.demo.tip');localStorage.removeItem('meustudio.demo.reset')}}catch(e){}
 
