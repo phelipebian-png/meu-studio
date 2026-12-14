@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0f0f14">
+<meta name="theme-color" content="#000000">
 <title>Agendar horário</title>
 <style>
 @font-face{font-family:'Inter';font-weight:100 900;font-display:swap;src:url(../fonts/inter.woff2) format('woff2')}
-:root{--bg:#0f0f14;--card:#1a1a23;--line:#2c2c3a;--txt:#f3f1f6;--mut:#a3a1b4;--acc:#e879a9;--acc2:#a78bfa;--ok:#4ade80;--warn:#fbbf24;--g:linear-gradient(135deg,#dc5e94,#8f72ef);--gold:var(--mut)}
+:root{--bg:#000;--card:#121212;--line:#2a2a2a;--txt:#f5f3f0;--mut:#9c9893;--acc:#ffffff;--acc2:#ffffff;--ok:#4ade80;--warn:#fbbf24;--g:#ffffff;--gold:var(--mut)}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,system-ui,sans-serif;background-attachment:fixed;-webkit-text-size-adjust:100%}
 .w{max-width:520px;margin:0 auto;padding:20px 16px 60px}
-h1{font-weight:700;font-size:28px;line-height:1.1;margin:10px 0 4px;letter-spacing:-.025em}h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:26px 2px 10px;color:var(--gold);font-weight:600}
+h1{font-weight:300;font-size:30px;line-height:1.1;margin:10px 0 4px;letter-spacing:-.025em}h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:26px 2px 10px;color:var(--gold);font-weight:600}
 .mut{color:var(--mut);font-size:14px;margin:0}
 .svc,.day,.slot{border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:14px;font:inherit;text-align:left;cursor:pointer}
 .svc{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;margin-bottom:8px}
 .svc small{display:block;color:var(--mut)}
-.svc.on,.day.on,.slot.on{border-color:var(--acc);background:#2a1a24;box-shadow:0 0 0 1px var(--acc) inset}
+.svc.on,.day.on,.slot.on{border-color:var(--acc);background:#1d1d1d;box-shadow:0 0 0 1px var(--acc) inset}
 .svc,.day,.slot,.go{transition:transform .12s,background .15s,border-color .15s}.svc:active,.day:active,.slot:active,.go:active{transform:scale(.97)}
-input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(232,121,169,.28)}
+input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,255,255,.2)}
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
 .day{flex:0 0 auto;min-width:62px;padding:10px 8px;text-align:center}
 .day small{display:block;color:var(--mut);text-transform:capitalize}
@@ -27,10 +27,10 @@ input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(232,1
 .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .slot{padding:12px 0;text-align:center;font-weight:600}
 input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-size:16px}
-.go{display:block;width:100%;margin-top:16px;border:0;border-radius:14px;padding:16px;font:inherit;font-weight:700;color:#fff;background:var(--g);box-shadow:0 8px 20px rgba(167,139,250,.3);text-align:center;text-decoration:none}
+.go{display:block;width:100%;margin-top:16px;border:0;border-radius:14px;padding:16px;font:inherit;font-weight:700;color:#000;background:var(--g);text-align:center;text-decoration:none}
 .go[aria-disabled=true]{opacity:.4;pointer-events:none}
 .warn{background:#2a2412;border:1px solid #7a5f14;color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
-.hide{display:none}
+.hide{display:none}.brand{display:block;width:min(56vw,230px);height:auto;margin:14px auto 22px}
 </style>
 </head>
 <body>
@@ -43,7 +43,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&am
 var sel={sv:null,date:null,t:null}, list=[], title='Agendar horário', age=0;
 function dayLabel(d){return d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}
 function draw(){
-  var h='<h1>💅 '+esc(title)+'</h1><p class="mut">Escolha o serviço, o dia e o horário. O pedido vai pelo WhatsApp e a confirmação é feita por lá.</p>';
+  var h=(/demo/.test(location.search)?'':'<img class="brand" src="../marca/logo.png" alt="Ana Bianzeno · Nail Design">')+'<h1>'+esc(title)+'</h1><p class="mut">Escolha o serviço, o dia e o horário. O pedido vai pelo WhatsApp e a confirmação é feita por lá.</p>';
   if(age>10)h+='<div class="warn">Este link pode estar desatualizado. Se não achar o horário que quer, chame no WhatsApp.</div>';
   h+='<h2>1. Serviço</h2>'+data.sv.map(function(s,i){return '<button class="svc'+(sel.sv===i?' on':'')+'" data-sv="'+i+'"><span>'+esc(s[0])+'<small>'+s[2]+' min</small></span><b>'+AG.brl(s[1])+'</b></button>'}).join('');
   if(sel.sv!=null){

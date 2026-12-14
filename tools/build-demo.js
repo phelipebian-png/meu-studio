@@ -9,11 +9,14 @@ const root=path.join(__dirname,'..'),out=path.join(root,'demo');
 const check=process.argv.includes('--check');
 let html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 function rep(a,b){const n=html.split(a).length-1;if(n!==1)throw new Error('trecho esperado 1x, achei '+n+': '+a);html=html.replace(a,()=>b)}
-rep('<link rel="apple-touch-icon" href="icon-180.png">','<link rel="apple-touch-icon" href="../icon-180.png">');
-rep('<meta name="apple-mobile-web-app-title" content="Salão">','<meta name="apple-mobile-web-app-title" content="Salão Demo">');
-rep('<title>Salão</title>','<title>Salão · Demonstração</title>');
+rep('<link rel="apple-touch-icon" href="icon-180.png">','<link rel="apple-touch-icon" href="icon-180.png">');
+rep('<meta name="apple-mobile-web-app-title" content="Ana Bianzeno">','<meta name="apple-mobile-web-app-title" content="Salão Demo">');
+rep('<title>Ana Bianzeno</title>','<title>Salão · Demonstração</title>');
+/* identidade da Ana (logo, telas de abertura do iPhone) não vai para a demo: ela usa ícones e abertura próprios, genéricos */
+html=html.replace(/<link rel="apple-touch-startup-image"[^>]*>\n/g,'');
+html=html.replace(/<img class="gl"[^>]*>/,'<div class="gw">Salão</div>');
 rep('url(fonts/inter.woff2)','url(../fonts/inter.woff2)');
-rep("icon:'icon-192.png'","icon:'../icon-192.png'");
+
 rep('<script src="agendar/core.js"></script>','<script src="demo.js"></script>\n<script src="../agendar/core.js"></script>');
 /* o app real traz listas prontas com os materiais, preços e despesas da Ana: na demo ficam vazias */
 function emptyList(name){const re=new RegExp('var '+name+'=\\[[\\s\\S]*?\\];\\n');const m=html.match(re);if(!m)throw new Error('lista não achada: '+name);html=html.replace(m[0],()=>'var '+name+'=[];\n')}
@@ -31,9 +34,8 @@ if(!ver)throw new Error('APP_VERSION não achado');
 const man=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'),'utf8'));
 man.name='Salão · Demonstração';man.short_name='Salão Demo';man.description='Versão de demonstração do Salão, com dados fictícios.';
 man.id='./';man.start_url='./';man.scope='./';
-man.icons.forEach(i=>i.src='../'+i.src);
-(man.shortcuts||[]).forEach(s=>(s.icons||[]).forEach(i=>i.src='../'+i.src));
-const sw=`const C='demo-v${ver}',F=['./','index.html','manifest.webmanifest','demo.js','../agendar/index.html','../agendar/core.js','../fonts/inter.woff2','../icon-180.png','../icon-192.png','../icon-512.png','../icon-maskable-192.png','../icon-maskable-512.png'];
+man.background_color='#000000';man.theme_color='#000000';
+const sw=`const C='demo-v${ver}',F=['./','index.html','manifest.webmanifest','demo.js','../agendar/index.html','../agendar/core.js','../fonts/inter.woff2','icon-180.png','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(Promise.all(F.map(u=>fetch(u,{cache:'reload'}).then(r=>r.ok?caches.open(C).then(c=>c.put(u,r)):0).catch(()=>0))));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.indexOf('demo-')===0&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});

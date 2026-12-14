@@ -1,7 +1,7 @@
 {
  "id": "./",
- "name": "Salão",
- "short_name": "Salão",
+ "name": "Ana Bianzeno · Nail Design",
+ "short_name": "Ana Bianzeno",
  "description": "Agenda, clientes, estoque e caixa do seu studio.",
  "lang": "pt-BR",
  "start_url": "./",
@@ -12,8 +12,8 @@
   "minimal-ui"
  ],
  "orientation": "portrait",
- "background_color": "#0f0f14",
- "theme_color": "#0f0f14",
+ "background_color": "#000000",
+ "theme_color": "#000000",
  "categories": [
   "business",
   "productivity"
