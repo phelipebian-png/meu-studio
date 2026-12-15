@@ -137,9 +137,10 @@ h2{font-size:26px;line-height:1.15;outline:none}
 (function(){
 var app=document.getElementById('app'), head=document.getElementById('head'), top_=document.getElementById('top'), prog=document.getElementById('prog'),
     bar=document.getElementById('bar'), sm=document.getElementById('sm'), cta=document.getElementById('cta'), count=document.getElementById('count'), back=document.getElementById('back');
-var demo=/demo/.test(location.search), data=null, title='Agendar horário', age=0, list=[], step=1;
+var sent='', demo=/demo/.test(location.search), data=null, title='Agendar horário', age=0, list=[], step=1;
 var sel={sv:null,date:null,t:null,nm:''};
 try{sel.nm=localStorage.getItem('ag.nm')||''}catch(e){}
+var API=demo?'':'../api/';
 var WA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.500l1.700-5.100A8.500 8.500 0 1 1 21 11.500z"/></svg>';
 var CHK='<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -206,9 +207,13 @@ function s3(){
 }
 function s4(){
   var sv=svc(), d=cur();
-  app.innerHTML='<section class="step state"><div class="okmark">'+CHK.replace('<svg','<svg stroke="currentColor"')+'</div><h2>Pedido pronto para enviar</h2><p class="lead" style="margin-bottom:22px">'+esc(sv[0])+' · '+esc(cap(dayLabel(d.d)))+' às '+AG.hhmm(sel.t)+'</p>'+
-   '<ol class="steps" style="text-align:left"><li><span>No WhatsApp, toque em <b>enviar</b> na mensagem que abrimos para você.</span></li><li><span>Aguarde a confirmação do horário por lá.</span></li></ol>'+
-   '<a class="btn" id="again" target="_blank" rel="noopener" href="'+waLink()+'">'+WA+'Abrir WhatsApp de novo</a><button type="button" class="btn ghost" id="newone" style="margin-top:10px">Escolher outro horário</button></section>';
+  if(sent==='ok'){
+    app.innerHTML='<section class="step state"><div class="okmark">'+CHK.replace('<svg','<svg stroke="currentColor"')+'</div><h2>Pedido enviado</h2><p class="lead" style="margin-bottom:22px">'+esc(sv[0])+' · '+esc(cap(dayLabel(d.d)))+' às '+AG.hhmm(sel.t)+'</p><ol class="steps" style="text-align:left"><li><span>A profissional recebeu o seu pedido e vai confirmar o horário.</span></li><li><span>Para ser avisada mais rápido, toque abaixo e mande um oi pelo WhatsApp.</span></li></ol><a class="btn" target="_blank" rel="noopener" href="'+waGeneric('Oi! Acabei de pedir um horário pelo link: '+sv[0]+', '+dayLabel(d.d)+' às '+AG.hhmm(sel.t)+'. Meu nome é '+sel.nm+'.')+'">'+WA+'Avisar no WhatsApp</a><button type="button" class="btn ghost" id="newone" style="margin-top:10px">Fazer outro pedido</button></section>';
+    bottom(); chrome(); return;
+  }
+  app.innerHTML='<section class="step state"><div class="okmark">'+CHK.replace('<svg','<svg stroke="currentColor"')+'</div><h2>'+(sent==='fail'?'Falta só enviar':'Pedido pronto para enviar')+'</h2><p class="lead" style="margin-bottom:22px">'+esc(sv[0])+' · '+esc(cap(dayLabel(d.d)))+' às '+AG.hhmm(sel.t)+'</p>'+
+   '<ol class="steps" style="text-align:left"><li><span>'+(sent==='fail'?'Não consegui enviar direto agora. Toque abaixo e, no WhatsApp, toque em <b>enviar</b>.':'No WhatsApp, toque em <b>enviar</b> na mensagem que abrimos para você.')+'</span></li><li><span>Aguarde a confirmação do horário por lá.</span></li></ol>'+
+   '<a class="btn" id="again" target="_blank" rel="noopener" href="'+waLink()+'">'+WA+(sent==='fail'?'Enviar pelo WhatsApp':'Abrir WhatsApp de novo')+'</a><button type="button" class="btn ghost" id="newone" style="margin-top:10px">Escolher outro horário</button></section>';
   bottom(); chrome();
 }
 function waLink(){
@@ -225,15 +230,16 @@ function bottom(){
   else if(step===3){ok=true;txt=''}
   if(step===4||(step===2&&!list.some(function(x){return x.free.length}))){bar.hidden=true;return}
   bar.hidden=false; sm.innerHTML=txt;
-  if(step===3){cta.innerHTML='<a class="btn" id="go" target="_blank" rel="noopener" href="#">'+WA+'Enviar pedido pelo WhatsApp</a>';nameCheck(true)}
+  if(step===3){cta.innerHTML='<a class="btn" id="go" target="_blank" rel="noopener" href="#">'+(online()?'Enviar pedido':WA+'Enviar pedido pelo WhatsApp')+'</a>';nameCheck(true)}
   else cta.innerHTML='<button type="button" class="btn" id="next" aria-disabled="'+(!ok)+'">'+label+'</button>';
 }
+function online(){return !!(API&&data&&data.sid)}
 function nameCheck(quiet){
   var el=document.getElementById('nm'), g=document.getElementById('go'); if(!el||!g)return false;
   sel.nm=el.value.trim().replace(/\s+/g,' ');
   var ok=sel.nm.length>=2;
   g.setAttribute('aria-disabled',String(!ok));
-  if(ok){g.setAttribute('href',waLink());document.getElementById('fld').classList.remove('err');document.getElementById('er').textContent=''}
+  if(ok){g.setAttribute('href',online()?'#':waLink());document.getElementById('fld').classList.remove('err');document.getElementById('er').textContent=''}
   else{g.setAttribute('href','#');if(!quiet){document.getElementById('fld').classList.add('err');document.getElementById('er').textContent=sel.nm?'Digite seu nome completo ou como prefere ser chamada.':'Digite seu nome para continuar.'}}
   return ok;
 }
@@ -267,14 +273,23 @@ document.addEventListener('click',function(e){
   }else if(b.id==='go'){
     if(!nameCheck(false)){e.preventDefault();document.getElementById('nm').focus();return}
     try{localStorage.setItem('ag.nm',sel.nm)}catch(x){}
-    setTimeout(function(){go(4)},400);
+    if(online()){e.preventDefault();submit(b);return}
+    sent='';setTimeout(function(){go(4)},400);
   }else if(b.id==='newone'){
-    sel.t=null; go(2);
+    sel.t=null; sent=''; go(2);
   }
 });
 document.addEventListener('input',function(e){if(e.target.id==='nm')nameCheck(true)});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='nm'){e.preventDefault();var g=document.getElementById('go');if(g)g.click()}});
 
+function submit(btn){
+  if(btn.getAttribute('aria-busy')==='true')return;
+  btn.setAttribute('aria-busy','true');var old=btn.innerHTML;btn.textContent='Enviando…';
+  var sv=svc(),ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){ctl&&ctl.abort()},9000);
+  fetch(API+'pedido',{method:'POST',headers:{'content-type':'application/json'},signal:ctl?ctl.signal:undefined,body:JSON.stringify({sid:data.sid,name:sel.nm,sv:sv[0],date:sel.date,time:AG.hhmm(sel.t),dur:sv[2],price:sv[1]})})
+  .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(!j||!j.ok)throw 0;sent='ok'}).catch(function(){sent='fail'})
+  .then(function(){clearTimeout(tm);if(sent==='fail')data.sid='';go(4)});
+}
 function fail(t,p){header();app.innerHTML='<section class="state"><h1>'+t+'</h1><p>'+p+'</p></section>'}
 header();
 AG.unpack(location.hash.replace(/^#/,'')).then(function(d){

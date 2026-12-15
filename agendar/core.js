@@ -55,6 +55,8 @@
     var keys=[];for(var j=0;j<days;j++){var kk=numToIso(g+j);if(d.b&&d.b[kk]&&d.b[kk].length)keys.push([j,mergeIv(d.b[kk])])}
     w.v(keys.length); var prev=0;
     keys.forEach(function(e){w.v(e[0]-prev);prev=e[0];w.v(e[1].length);var pe=0;e[1].forEach(function(iv){w.v(iv[0]-pe);w.v(iv[1]-iv[0]);pe=iv[1]})});
+    /* opcional, no fim: caixa de pedidos online (links antigos não têm; leitores antigos ignoram) */
+    if(d.sid){w.b(1);w.s(d.sid)}
     return new Uint8Array(w.a);
   }
   function fromBytes(u){
@@ -70,7 +72,8 @@
     var b={},nb=r.v(),idx=0;
     for(var z=0;z<nb;z++){idx+=r.v();var cnt=r.v(),pe=0,l=[];for(var y=0;y<cnt;y++){var st=pe+r.v(),ln=r.v();l.push([st*U,(st+ln)*U]);pe=st+ln}b[numToIso(g+idx)]=l}
     if(!sv.length)throw new Error('vazio');
-    return {v:2,g:numToIso(g),days:days,n:n,w:dg,wk:wk,sv:sv,b:b};
+    var sid='';try{if(r.i<u.length&&r.b()===1)sid=r.s()}catch(e){sid=''}
+    return {v:2,g:numToIso(g),days:days,n:n,w:dg,wk:wk,sv:sv,b:b,sid:sid};
   }
   function canZip(){return typeof CompressionStream!=='undefined'&&typeof Response!=='undefined'}
   function canUnzip(){return typeof DecompressionStream!=='undefined'&&typeof Response!=='undefined'}
