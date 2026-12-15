@@ -492,7 +492,7 @@ function ensureStock(){
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
   S.stock.forEach(function(i){if(i.track==null)i.track=true});
 }
-var APP_VERSION='v28';
+var APP_VERSION='v30';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(sv.ret==null)sv.ret=DEFRET[sv.name]||0;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
@@ -858,7 +858,7 @@ function vAgenda(){
     var k=y+'-'+pad(m+1)+'-'+pad(d), has=S.appts.some(function(a){return a.date===k&&a.status!=='cancelado'}), hb=blocksOn(k).length;
     h+='<button data-act="day" data-id="'+k+'" class="'+(k===today?'tod ':'')+(k===selDay?'sel':'')+(hb?' hasbk':'')+'">'+d+(has?'<i></i>':'')+'</button>';
   }
-  h+='</div><div class="row" style="margin:10px 0 0"><button class="btn sm sec" data-act="reqPaste">Colar pedido</button><button class="btn sm sec" data-act="waitSheet">⏳ Lista de espera ('+S.wait.length+')</button></div><div class="row" style="margin:8px 0 0"><button class="btn sm sec" data-act="newBlock" data-id="'+selDay+'">Bloquear horário</button><button class="btn sm sec" data-act="blockList">Bloqueios ('+S.blocks.length+')</button></div><h2>'+longDate(selDay)+'</h2>';
+  h+='</div><div class="row" style="margin:10px 0 0"><button class="btn sm sec" data-act="reqPaste">📥 Pedido do WhatsApp</button><button class="btn sm sec" data-act="waitSheet">⏳ Lista de espera ('+S.wait.length+')</button></div><div class="row" style="margin:8px 0 0"><button class="btn sm sec" data-act="newBlock" data-id="'+selDay+'">Bloquear horário</button><button class="btn sm sec" data-act="blockList">Bloqueios ('+S.blocks.length+')</button></div><h2>'+longDate(selDay)+'</h2>';
   var fs=slotsText(selDay);
   h+='<div class="card" style="padding:10px 12px"><div class="note" style="margin:0 0 6px">🟢 Horários livres ('+esc(hoursLabel(selDay))+')</div><div style="font-size:14px">'+(fs?esc(fs):(hoursFor(selDay)?'Nenhum horário livre.':'Você não atende neste dia.'))+'</div>'+(fs?'<button class="btn sm sec" style="margin-top:8px" data-act="copyFree" data-id="'+selDay+'">Copiar horários livres</button>':'')+'</div>';
   var list=apptsOn(selDay), bl=blocksOn(selDay);
@@ -1620,7 +1620,16 @@ function shortLink(){
   try{fetch(api).then(function(r){return r.json()}).then(function(j){if(j&&j.shorturl)ok(j.shorturl);else throw 0}).catch(jsonp)}catch(e){jsonp()}
 }
 function reqPaste(){
-  sheet('<h3>📥 Aceitar pedido do WhatsApp</h3><p class="note">1) No WhatsApp, segure a mensagem da cliente e toque em <b>Copiar</b>. 2) Volte aqui e toque em <b>Colar do celular</b> (ou cole no campo). 3) Confira e toque em <b>Aceitar e agendar</b>.</p><div class="stack"><button class="btn" data-act="reqClip">Colar do celular</button></div><label>Mensagem<textarea id="reqTxt" placeholder="Cole aqui a mensagem inteira"></textarea></label><div id="reqErr"></div><div class="stack"><button class="btn" data-act="reqRead">Ler pedido</button><button class="btn sec" data-act="reqManual">Preencher na mão</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>');
+  /* um toque: lê o que foi copiado (o link da cliente já copia o pedido) e abre a confirmação; se não der, mostra a tela manual */
+  try{
+    navigator.clipboard.readText().then(function(t){
+      var r=AG.parseRequest(t,S.services.map(function(x){return x.name}));
+      if(r.code||(r.date&&r.time&&r.found>=3))reqForm(r);else reqPasteSheet('Não havia um pedido copiado. Toque no link da cliente no WhatsApp primeiro, ou cole a mensagem abaixo.');
+    },function(){reqPasteSheet()});
+  }catch(e){reqPasteSheet()}
+}
+function reqPasteSheet(msg){
+  sheet('<h3>📥 Aceitar pedido do WhatsApp</h3>'+(msg?'<div class="warnbox">'+esc(msg)+'</div>':'')+'<p class="note">1) No WhatsApp, segure a mensagem da cliente e toque em <b>Copiar</b>. 2) Volte aqui e toque em <b>Colar do celular</b> (ou cole no campo). 3) Confira e toque em <b>Aceitar e agendar</b>.</p><div class="stack"><button class="btn" data-act="reqClip">Colar do celular</button></div><label>Mensagem<textarea id="reqTxt" placeholder="Cole aqui a mensagem inteira"></textarea></label><div id="reqErr"></div><div class="stack"><button class="btn" data-act="reqRead">Ler pedido</button><button class="btn sec" data-act="reqManual">Preencher na mão</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>');
 }
 function reqClip(){
   try{navigator.clipboard.readText().then(function(t){document.getElementById('reqTxt').value=t;reqRead()},function(){toast('Toque no campo, segure e escolha Colar')})}catch(e){toast('Toque no campo, segure e escolha Colar')}
@@ -2071,7 +2080,8 @@ function deepLink(){
   var standalone=!!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   if(standalone||S.clients.length||S.appts.length){reqForm(AG.parseRequest(txt,S.services.map(function(x){return x.name})));return}
   bridgeTxt=txt;try{navigator.clipboard.writeText(txt)}catch(e){}
-  sheet('<h3>📥 Pedido de agendamento</h3><p class="note">Este link abriu no navegador, e a sua agenda fica no app da tela de início. O pedido já foi copiado.</p><p class="note"><b>1)</b> Abra o <b>Meu Studio</b> pela tela de início.<br><b>2)</b> Em Agenda, toque em <b>Colar pedido do WhatsApp</b> e depois em <b>Colar do celular</b>.<br><b>3)</b> Toque em <b>Aceitar e agendar</b>.</p><div class="stack"><button class="btn sec" data-act="reqCopyAgain">Copiar o pedido de novo</button></div>');
+  var q=AG.parseRequest(txt,[]),when=q.date?q.date.split('-').reverse().join('/')+(q.time?' às '+q.time:''):'';
+  sheet('<h3>📥 Pedido de agendamento</h3>'+(q.found?'<div class="note"><b>'+esc(q.name||'Cliente')+'</b><br>'+esc(q.service||'')+(when?'<br>'+esc(when):'')+'</div>':'')+'<p class="note">✓ Pedido copiado. Este link abriu no navegador, mas a sua agenda fica no app da tela de início.</p><p class="note"><b>1)</b> Abra o app pela tela de início.<br><b>2)</b> Em Agenda, toque em <b>Pedido do WhatsApp</b> e permita colar.<br><b>3)</b> Toque em <b>Aceitar e agendar</b>.</p><div class="stack"><button class="btn sec" data-act="reqCopyAgain">Copiar o pedido de novo</button></div>');
 }
 var bridgeTxt='';
 window.addEventListener('hashchange',deepLink);
