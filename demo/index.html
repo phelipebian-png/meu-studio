@@ -482,7 +482,7 @@ function ensureStock(){
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
   S.stock.forEach(function(i){if(i.track==null)i.track=true});
 }
-var APP_VERSION='v28';
+var APP_VERSION='v29';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(sv.ret==null)sv.ret=DEFRET[sv.name]||0;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
@@ -526,7 +526,8 @@ function apptById(id){return S.appts.filter(function(a){return a.id===id})[0]}
 function apptsOn(d){return S.appts.filter(function(a){return a.date===d}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')})}
 function cname(id){var c=clientById(id);return c?c.name:'(cliente removido)'}
 
-function toast(t){var el=document.getElementById('toast');el.textContent=t;el.className='show';setTimeout(function(){el.className=''},1800)}
+var toastT=0;
+function toast(t,ms){var el=document.getElementById('toast');el.textContent=t;el.className='show';clearTimeout(toastT);toastT=setTimeout(function(){el.className=''},ms||1800)}
 
 /* ---------- horários, alergia, fidelidade, taxas, avisos ---------- */
 function tmin(t){var p=(t||'').split(':');return p.length<2||p[0]===''?null:(+p[0])*60+(+p[1])}
@@ -973,6 +974,8 @@ function onWk(e){
 }
 document.addEventListener('input',onWk);document.addEventListener('change',onWk);
 document.addEventListener('visibilitychange',function(){if(document.hidden)collectSvcs();else tick()});
+/* erros inesperados: mostra o motivo na tela e guarda para diagnóstico */
+window.addEventListener('error',function(e){try{var m=(e&&e.message)||'erro';var l=JSON.parse(localStorage.getItem('meustudio.errlog')||'[]');l.push(new Date().toISOString()+' '+m+' @'+((e&&e.lineno)||'?'));localStorage.setItem('meustudio.errlog',JSON.stringify(l.slice(-20)));toast('Erro inesperado: '+m,5000)}catch(x){}});
 window.addEventListener('pagehide',function(){collectSvcs()});
 function ask(msg,yes){
   sheetCb=yes;
@@ -1024,13 +1027,18 @@ function apptWarn(id){
   var al=allergyOf(val('f_client')), h=al?alertBox(al):'';
   apptIssues(id).forEach(function(x){h+='<div class="'+(x.bad?'allergy':'warnbox')+'">'+esc(x.t)+'</div>'});
   el.innerHTML=h+depHint();
+  var sb=document.querySelector('.sheet [data-act="saveAppt"]');if(sb)sb.textContent=(ackKey&&ackKey===val('f_date')+val('f_time')+val('f_dur')+val('f_client'))?'Salvar mesmo assim':'Salvar';
 }
 function saveAppt(id){
   var cid=val('f_client'), nn=val('f_new').trim();
   if(!cid&&!nn){toast('Escolha ou digite a cliente');return}
   if(!val('f_date')){toast('Informe a data');return}
   var iss=apptIssues(id), key=val('f_date')+val('f_time')+val('f_dur')+val('f_client');
-  if(iss.length&&ackKey!==key){ackKey=key;toast('Atenção ao aviso em vermelho/amarelo. Toque em Salvar de novo para confirmar');return}
+  if(iss.length&&ackKey!==key){
+    ackKey=key;
+    var sb=document.querySelector('.sheet [data-act="saveAppt"]');if(sb)sb.textContent='Salvar mesmo assim';
+    var wn=document.getElementById('f_warn');if(wn){try{wn.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){wn.scrollIntoView()}}
+    toast('⚠️ Veja o aviso acima. Se quiser mesmo assim, toque em “Salvar mesmo assim”',4200);return}
   if(!cid){var c={id:uid(),name:nn,phone:'',birthday:'',status:'novo',notes:''};S.clients.push(c);cid=c.id}
   var sv=val('f_svc'), name=sv==='__o'?(val('f_other').trim()||'Atendimento'):(S.services.filter(function(s){return s.id===sv})[0]||{name:'Atendimento'}).name;
   var a=id?apptById(id):{id:uid(),status:'agendado'};
