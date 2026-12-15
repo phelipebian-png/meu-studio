@@ -492,12 +492,12 @@ function ensureStock(){
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
   S.stock.forEach(function(i){if(i.track==null)i.track=true});
 }
-var APP_VERSION='v28';
+var APP_VERSION='v30';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
 function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(sv.ret==null)sv.ret=DEFRET[sv.name]||0;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
 function ensureSet(){
-  var d={workStart:'08:00',workEnd:'21:00',loyaltyN:10,loyaltyPrize:'Desconto de 50% no atendimento',remind:30,feeCredit:0,feeDebit:0,studioName:'',waNum:'',workDays:[1,2,3,4,5,6],pixKey:'',policy:'Cancelamentos com menos de 24h e faltas: o sinal não é devolvido.',depPct:30,awayDays:45,refN:3,refPrize:'Desconto de 20% no próximo atendimento'};
+  var d={workStart:'08:00',workEnd:'21:00',loyaltyN:10,loyaltyPrize:'Desconto de 50% no atendimento',remind:30,feeCredit:0,feeDebit:0,studioName:'',waNum:'',sid:'',sec:'',reg:0,workDays:[1,2,3,4,5,6],pixKey:'',policy:'Cancelamentos com menos de 24h e faltas: o sinal não é devolvido.',depPct:30,awayDays:45,refN:3,refPrize:'Desconto de 20% no próximo atendimento'};
   if(!S.settings||typeof S.settings!=='object')S.settings={};
   Object.keys(d).forEach(function(k){if(S.settings[k]==null||S.settings[k]==='')S.settings[k]=d[k]});
   if(!Array.isArray(S.settings.workDays))S.settings.workDays=d.workDays.slice();
@@ -825,6 +825,7 @@ function vHoje0(){
   var h='<div class="card hero"><small>Hoje</small><div class="big">'+valid.length+' atendimento'+(valid.length===1?'':'s')+'</div><small>Previsto '+money(expected)+' · Recebido '+money(received)+'</small></div>';
   if(tb.length)h+='<div class="warnbox">⛔ Bloqueado hoje: '+tb.join(' · ')+'</div>';
   h+='<div class="row"><div class="stat"><span>Faltam</span><b>'+left+'</b></div><div class="stat"><span>Clientes</span><b>'+S.clients.length+'</b></div></div>';
+  h+='<div id="inboxBox">'+inboxHtml()+'</div>';
   h+='<div id="nextBox">'+nextCardHtml()+'</div>';
   h+=todoCards();
   h+=lowCard(false);
@@ -851,14 +852,14 @@ function birthdays(span){
 }
 function vAgenda(){
   var y=calMonth.getFullYear(), m=calMonth.getMonth(), first=new Date(y,m,1).getDay(), n=new Date(y,m+1,0).getDate(), today=iso(new Date());
-  var h='<div class="mnav"><button data-act="calPrev">‹</button><b>'+monthLabel(calMonth)+'</b><button data-act="calNext">›</button></div><div class="cal">';
+  var h='<div id="inboxBox">'+inboxHtml()+'</div><div class="mnav"><button data-act="calPrev">‹</button><b>'+monthLabel(calMonth)+'</b><button data-act="calNext">›</button></div><div class="cal">';
   'DSTQQSS'.split('').forEach(function(w){h+='<div class="wd">'+w+'</div>'});
   for(var i=0;i<first;i++)h+='<button class="blank" disabled></button>';
   for(var d=1;d<=n;d++){
     var k=y+'-'+pad(m+1)+'-'+pad(d), has=S.appts.some(function(a){return a.date===k&&a.status!=='cancelado'}), hb=blocksOn(k).length;
     h+='<button data-act="day" data-id="'+k+'" class="'+(k===today?'tod ':'')+(k===selDay?'sel':'')+(hb?' hasbk':'')+'">'+d+(has?'<i></i>':'')+'</button>';
   }
-  h+='</div><div class="row" style="margin:10px 0 0"><button class="btn sm sec" data-act="reqPaste">Colar pedido</button><button class="btn sm sec" data-act="waitSheet">⏳ Lista de espera ('+S.wait.length+')</button></div><div class="row" style="margin:8px 0 0"><button class="btn sm sec" data-act="newBlock" data-id="'+selDay+'">Bloquear horário</button><button class="btn sm sec" data-act="blockList">Bloqueios ('+S.blocks.length+')</button></div><h2>'+longDate(selDay)+'</h2>';
+  h+='</div><div class="row" style="margin:10px 0 0"><button class="btn sm sec" data-act="reqPaste">📥 Pedido do WhatsApp</button><button class="btn sm sec" data-act="waitSheet">⏳ Lista de espera ('+S.wait.length+')</button></div><div class="row" style="margin:8px 0 0"><button class="btn sm sec" data-act="newBlock" data-id="'+selDay+'">Bloquear horário</button><button class="btn sm sec" data-act="blockList">Bloqueios ('+S.blocks.length+')</button></div><h2>'+longDate(selDay)+'</h2>';
   var fs=slotsText(selDay);
   h+='<div class="card" style="padding:10px 12px"><div class="note" style="margin:0 0 6px">🟢 Horários livres ('+esc(hoursLabel(selDay))+')</div><div style="font-size:14px">'+(fs?esc(fs):(hoursFor(selDay)?'Nenhum horário livre.':'Você não atende neste dia.'))+'</div>'+(fs?'<button class="btn sm sec" style="margin-top:8px" data-act="copyFree" data-id="'+selDay+'">Copiar horários livres</button>':'')+'</div>';
   var list=apptsOn(selDay), bl=blocksOn(selDay);
@@ -1589,9 +1590,61 @@ function buildLinkData(){
   }
   var wk=[];for(var d=0;d<7;d++){var c=S.settings.week[d],s=tmin(c.s),e=tmin(c.e),bs=tmin(c.bs),be=tmin(c.be);
     wk.push(c.on&&s!=null&&e!=null&&e>s?{s:s,e:e,bs:(bs!=null&&be!=null&&be>bs)?bs:null,be:(bs!=null&&be!=null&&be>bs)?be:null}:null)}
-  return {g:iso(now),days:AG.HORIZON,n:S.settings.studioName||'',w:AG.waDigits(S.settings.waNum),wk:wk,
+  return {g:iso(now),days:AG.HORIZON,n:S.settings.studioName||'',w:AG.waDigits(S.settings.waNum),wk:wk,sid:(S.settings.reg&&S.settings.sid)||'',
     sv:S.services.filter(function(s){return s.name}).map(function(s){return [s.name,+s.price||0,Math.max(5,+s.dur||60)]}),b:b};
 }
+/* ---------- caixa de pedidos online (Cloudflare Pages Function + KV; sem ela, o link cai no WhatsApp como antes) ---------- */
+var INBOX=[],curInbox=null,seenIn={},inBusy=false;
+function rndHex(n){var a=new Uint8Array(n);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(var i=0;i<n;i++)a[i]=Math.floor(Math.random()*256);return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+function sha256hex(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')})}
+function apiUrl(r){return new URL('api/'+r,location.href).href}
+function apiPost(r,body,ms){
+  var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){ctl&&ctl.abort()},ms||9000);
+  return fetch(apiUrl(r),{method:'POST',headers:{'content-type':'application/json'},signal:ctl?ctl.signal:undefined,body:JSON.stringify(body)}).then(function(x){clearTimeout(tm);if(!x.ok)throw x.status;return x.json()},function(e){clearTimeout(tm);throw e});
+}
+function regOnline(){
+  if(CFG.demo||!(window.crypto&&crypto.subtle))return Promise.resolve();
+  if(!S.settings.sid||!S.settings.sec){S.settings.sid=rndHex(12);S.settings.sec=rndHex(16);S.settings.reg=0;save()}
+  return sha256hex(S.settings.sec).then(function(h){return apiPost('registrar',{sid:S.settings.sid,h:h})}).then(function(){if(!S.settings.reg){S.settings.reg=1;save()}}).catch(function(){S.settings.reg=0})
+}
+function pullInbox(){
+  if(CFG.demo||!S.settings.reg||inBusy||document.hidden)return;
+  inBusy=true;
+  apiPost('pedidos',{sid:S.settings.sid,sec:S.settings.sec}).then(function(j){
+    inBusy=false;var fresh=(j.items||[]).filter(function(x){return !seenIn[x.id]});
+    INBOX=j.items||[];INBOX.forEach(function(x){seenIn[x.id]=1});
+    var b=document.getElementById('inboxBox');if(b)b.innerHTML=inboxHtml();
+    try{if(navigator.setAppBadge){INBOX.length?navigator.setAppBadge(INBOX.length):navigator.clearAppBadge()}}catch(e){}
+    if(fresh.length&&b)notify('Novo pedido de agendamento','Toque no cartão para aceitar');
+  }).catch(function(){inBusy=false});
+}
+function inboxDone(ids){
+  INBOX=INBOX.filter(function(x){return ids.indexOf(x.id)<0});
+  var b=document.getElementById('inboxBox');if(b)b.innerHTML=inboxHtml();
+  try{if(navigator.setAppBadge){INBOX.length?navigator.setAppBadge(INBOX.length):navigator.clearAppBadge()}}catch(e){}
+  apiPost('baixa',{sid:S.settings.sid,sec:S.settings.sec,ids:ids}).catch(function(){});
+}
+function inboxItem(id){return INBOX.filter(function(x){return x.id===id})[0]}
+function inboxHtml(){
+  if(!INBOX.length)return '';
+  return INBOX.map(function(x){
+    var cf=conflicts(x.date,x.time,x.dur||60,null),bad=cf.length||!hoursFor(x.date)||blockHits(x.date,x.time,x.dur||60).length;
+    return '<div class="card alert"><b>📥 Pedido novo: '+esc(x.name)+'</b><div class="note" style="margin:2px 0 10px">'+esc(x.sv)+' · '+longDate(x.date)+' às '+esc(x.time)+(+x.price?' · '+money(+x.price):'')+(bad?'<br>⚠️ Confira: o horário tem conflito, bloqueio ou fora do atendimento.':'')+'</div><div class="row"><button class="btn sm" data-act="inAccept" data-id="'+x.id+'">'+(bad?'Revisar':'Aceitar')+'</button><button class="btn sm sec" data-act="inEdit" data-id="'+x.id+'">Editar</button><button class="btn sm sec" data-act="inDecline" data-id="'+x.id+'">Recusar</button></div></div>';
+  }).join('');
+}
+function inReq(x){return {date:x.date,time:x.time,service:x.sv,name:x.name,code:true,found:4}}
+function inEdit(id){var x=inboxItem(id);if(x)reqForm(inReq(x),id)}
+function inAccept(id){
+  var x=inboxItem(id);if(!x)return;
+  var dur=x.dur||60;
+  if(conflicts(x.date,x.time,dur,null).length||!hoursFor(x.date)||blockHits(x.date,x.time,dur).length){reqForm(inReq(x),id);return}
+  var sv=S.services.filter(function(y){return AG.norm(y.name)===AG.norm(x.sv)})[0];
+  var cl=S.clients.filter(function(c){return AG.norm(c.name)===AG.norm(x.name)})[0],cid=cl?cl.id:'';
+  if(!cid){var c={id:uid(),name:x.name,phone:'',birthday:'',status:'novo',notes:'Veio pelo link de agendamento'};S.clients.push(c);cid=c.id}
+  S.appts.push({id:uid(),status:'agendado',clientId:cid,date:x.date,time:x.time,service:sv?sv.name:x.sv,price:sv?+sv.price||0:+x.price||0,notes:'Pedido pelo link',dur:sv?Math.max(5,+sv.dur||dur):dur,alerted:false});
+  inboxDone([id]);save();render();toast('Agendamento criado ✓');
+}
+function inDecline(id){var x=inboxItem(id);if(!x)return;ask('Recusar o pedido de '+x.name+'?',function(){inboxDone([id]);closeSheet();toast('Pedido removido')})}
 function baseUrl(){return new URL(CFG.agendar||'agendar/',location.href).href.split('#')[0]}
 var linkTxt='';
 function genLink(){
@@ -1599,7 +1652,7 @@ function genLink(){
   if(!S.settings.week.some(function(c){return c.on})){toast('Marque os dias em que atende');return}
   if(wkProblems()){toast('Confira os horários de atendimento');return}
   toast('Gerando…');
-  AG.pack(buildLinkData()).then(function(frag){
+  regOnline().then(function(){return AG.pack(buildLinkData())}).then(function(frag){
     linkTxt=baseUrl()+'#'+frag;
     sheet('<h3>🔗 Seu link de agendamento</h3><p class="note">Mande este link para as clientes. Ele mostra os horários livres <b>de agora</b>: gere um link novo depois de mudar serviços, horários ou quando a agenda mudar bastante (ideal: 1 vez por semana).</p><input id="lnkTxt" readonly value="'+esc(linkTxt)+'" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onfocus="this.select()"><p class="note" id="lnkSize">Tamanho: '+linkTxt.length+' caracteres.</p><div class="stack"><button class="btn sec" data-act="copyLink">Copiar link</button><a class="btn sec" id="lnkWa" style="text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="'+esc(shareHref())+'">Enviar pelo WhatsApp</a><a class="btn sec" style="text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="'+esc(linkTxt)+'">Ver como a cliente vê</a><div id="shortSt" class="note"></div><button class="btn sec" data-act="shortLink">Tentar encurtar de novo</button><p class="note">O link é encurtado automaticamente pelo serviço externo is.gd (por isso o link vai para lá). Se não conseguir, o link grande continua valendo. O link só tem seus serviços, preços, horários e horários ocupados ou bloqueados, sem nomes nem dados de clientes.</p><button class="btn sec" data-act="closeSheet">Fechar</button></div>');
     shortLink();
@@ -1620,7 +1673,16 @@ function shortLink(){
   try{fetch(api).then(function(r){return r.json()}).then(function(j){if(j&&j.shorturl)ok(j.shorturl);else throw 0}).catch(jsonp)}catch(e){jsonp()}
 }
 function reqPaste(){
-  sheet('<h3>📥 Aceitar pedido do WhatsApp</h3><p class="note">1) No WhatsApp, segure a mensagem da cliente e toque em <b>Copiar</b>. 2) Volte aqui e toque em <b>Colar do celular</b> (ou cole no campo). 3) Confira e toque em <b>Aceitar e agendar</b>.</p><div class="stack"><button class="btn" data-act="reqClip">Colar do celular</button></div><label>Mensagem<textarea id="reqTxt" placeholder="Cole aqui a mensagem inteira"></textarea></label><div id="reqErr"></div><div class="stack"><button class="btn" data-act="reqRead">Ler pedido</button><button class="btn sec" data-act="reqManual">Preencher na mão</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>');
+  /* um toque: lê o que foi copiado (o link da cliente já copia o pedido) e abre a confirmação; se não der, mostra a tela manual */
+  try{
+    navigator.clipboard.readText().then(function(t){
+      var r=AG.parseRequest(t,S.services.map(function(x){return x.name}));
+      if(r.code||(r.date&&r.time&&r.found>=3))reqForm(r);else reqPasteSheet('Não havia um pedido copiado. Toque no link da cliente no WhatsApp primeiro, ou cole a mensagem abaixo.');
+    },function(){reqPasteSheet()});
+  }catch(e){reqPasteSheet()}
+}
+function reqPasteSheet(msg){
+  sheet('<h3>📥 Aceitar pedido do WhatsApp</h3>'+(msg?'<div class="warnbox">'+esc(msg)+'</div>':'')+'<p class="note">1) No WhatsApp, segure a mensagem da cliente e toque em <b>Copiar</b>. 2) Volte aqui e toque em <b>Colar do celular</b> (ou cole no campo). 3) Confira e toque em <b>Aceitar e agendar</b>.</p><div class="stack"><button class="btn" data-act="reqClip">Colar do celular</button></div><label>Mensagem<textarea id="reqTxt" placeholder="Cole aqui a mensagem inteira"></textarea></label><div id="reqErr"></div><div class="stack"><button class="btn" data-act="reqRead">Ler pedido</button><button class="btn sec" data-act="reqManual">Preencher na mão</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>');
 }
 function reqClip(){
   try{navigator.clipboard.readText().then(function(t){document.getElementById('reqTxt').value=t;reqRead()},function(){toast('Toque no campo, segure e escolha Colar')})}catch(e){toast('Toque no campo, segure e escolha Colar')}
@@ -1630,7 +1692,8 @@ function reqRead(){
   if(!r.found){document.getElementById('reqErr').innerHTML='<div class="allergy">Não encontrei um pedido de agendamento nessa mensagem. Copie a mensagem inteira que a cliente mandou (a que termina com 🔖 ag:...) e cole de novo. Ou toque em “Preencher na mão”.</div>';return}
   reqForm(r);
 }
-function reqForm(r){
+function reqForm(r,inId){
+  curInbox=inId||null;
   var names=S.services.map(function(x){return x.name}), miss=[];
   if(!r.date)miss.push('o dia');if(!r.time)miss.push('o horário');if(!r.service)miss.push('o serviço');if(!r.name)miss.push('o nome');
   var inList=names.some(function(n){return AG.norm(n)===AG.norm(r.service)}), opts=names.slice();
@@ -1662,7 +1725,9 @@ function reqCreate(){
   var cl=S.clients.filter(function(c){return AG.norm(c.name)===AG.norm(q.name)})[0], cid=cl?cl.id:'';
   if(!cid){var c={id:uid(),name:q.name,phone:'',birthday:'',status:'novo',notes:'Veio pelo link de agendamento'};S.clients.push(c);cid=c.id}
   S.appts.push({id:uid(),status:'agendado',clientId:cid,date:q.date,time:q.time,service:q.service,price:q.sv?+q.sv.price||0:0,notes:'Pedido pelo link',dur:q.dur,alerted:false});
-  selDay=q.date;calMonth=firstOfMonth(parse(q.date));view='agenda';save();closeSheet();render();toast('Agendamento criado ✓');
+  selDay=q.date;calMonth=firstOfMonth(parse(q.date));view='agenda';
+  if(curInbox){inboxDone([curInbox]);curInbox=null}
+  save();closeSheet();render();toast('Agendamento criado ✓');
 }
 
 /* ---------- v19: sinal, confirmação, retorno, despesas, pacotes, relatórios, espera, ficha, indicação, recibo ---------- */
@@ -2041,6 +2106,9 @@ document.addEventListener('click',function(e){
     case 'instDismiss':try{localStorage.setItem(INSTK,'1')}catch(er){}var ib=document.getElementById('instBar');if(ib)ib.classList.remove('show');break;
     case 'settings':settings();break;
     case 'genLink':genLink();break;
+    case 'inAccept':inAccept(id);break;
+    case 'inEdit':inEdit(id);break;
+    case 'inDecline':inDecline(id);break;
     case 'copyLink':try{var lt=document.getElementById('lnkTxt');lt.select();navigator.clipboard.writeText(linkTxt).then(function(){toast('Link copiado!')},function(){toast('Selecione e copie o texto')})}catch(er){toast('Selecione e copie o texto')}break;
     case 'reqPaste':reqPaste();break;
     case 'reqRead':reqRead();break;
@@ -2071,7 +2139,8 @@ function deepLink(){
   var standalone=!!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   if(standalone||S.clients.length||S.appts.length){reqForm(AG.parseRequest(txt,S.services.map(function(x){return x.name})));return}
   bridgeTxt=txt;try{navigator.clipboard.writeText(txt)}catch(e){}
-  sheet('<h3>📥 Pedido de agendamento</h3><p class="note">Este link abriu no navegador, e a sua agenda fica no app da tela de início. O pedido já foi copiado.</p><p class="note"><b>1)</b> Abra o <b>Meu Studio</b> pela tela de início.<br><b>2)</b> Em Agenda, toque em <b>Colar pedido do WhatsApp</b> e depois em <b>Colar do celular</b>.<br><b>3)</b> Toque em <b>Aceitar e agendar</b>.</p><div class="stack"><button class="btn sec" data-act="reqCopyAgain">Copiar o pedido de novo</button></div>');
+  var q=AG.parseRequest(txt,[]),when=q.date?q.date.split('-').reverse().join('/')+(q.time?' às '+q.time:''):'';
+  sheet('<h3>📥 Pedido de agendamento</h3>'+(q.found?'<div class="note"><b>'+esc(q.name||'Cliente')+'</b><br>'+esc(q.service||'')+(when?'<br>'+esc(when):'')+'</div>':'')+'<p class="note">✓ Pedido copiado. Este link abriu no navegador, mas a sua agenda fica no app da tela de início.</p><p class="note"><b>1)</b> Abra o app pela tela de início.<br><b>2)</b> Em Agenda, toque em <b>Pedido do WhatsApp</b> e permita colar.<br><b>3)</b> Toque em <b>Aceitar e agendar</b>.</p><div class="stack"><button class="btn sec" data-act="reqCopyAgain">Copiar o pedido de novo</button></div>');
 }
 var bridgeTxt='';
 window.addEventListener('hashchange',deepLink);
@@ -2207,7 +2276,7 @@ function secPinSave(){
 function secOff(){if(confirm('Desligar o bloqueio do app?')){lockSave(null);secPinForm=false;secRefresh();toast('Bloqueio desligado')}}
 function secAfter(n){var c=lockCfg();if(!c)return;c.after=n;lockSave(c);secRefresh()}
 bioCheck();
-load();try{var tq=new URLSearchParams(location.search).get('tab');if(tq&&{hoje:1,agenda:1,clientes:1,estoque:1,caixa:1}[tq])view=tq}catch(e){}render();tick();deepLink();setInterval(tick,30000);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+load();try{var tq=new URLSearchParams(location.search).get('tab');if(tq&&{hoje:1,agenda:1,clientes:1,estoque:1,caixa:1}[tq])view=tq}catch(e){}render();tick();deepLink();setInterval(tick,30000);setTimeout(pullInbox,1500);setInterval(pullInbox,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)pullInbox()});try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 var swReg=null,hadCtl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),reloading=false;
 function showUpdate(){var bar=document.getElementById('alertBar');if(bar)bar.innerHTML='<button data-act="doReload">🔄 Nova versão do app<small>Toque aqui para atualizar</small></button>'}
 function hardReload(){if(reloading)return;reloading=true;location.reload()}

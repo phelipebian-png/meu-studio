@@ -4,81 +4,299 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F2EF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <title>Agendar horário</title>
 <style>
 @font-face{font-family:'Inter';font-weight:100 900;font-display:swap;src:url(../fonts/inter.woff2) format('woff2')}
-:root{--bg:#000;--card:#121212;--line:#2a2a2a;--txt:#f5f3f0;--mut:#9c9893;--acc:#ffffff;--acc2:#ffffff;--ok:#4ade80;--warn:#fbbf24;--g:#ffffff;--gold:var(--mut)}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,system-ui,sans-serif;background-attachment:fixed;-webkit-text-size-adjust:100%}
-.w{max-width:520px;margin:0 auto;padding:20px 16px 60px}
-h1{font-weight:300;font-size:30px;line-height:1.1;margin:10px 0 4px;letter-spacing:-.025em}h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:26px 2px 10px;color:var(--gold);font-weight:600}
-.mut{color:var(--mut);font-size:14px;margin:0}
-.svc,.day,.slot{border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:14px;font:inherit;text-align:left;cursor:pointer}
-.svc{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;margin-bottom:8px}
-.svc small{display:block;color:var(--mut)}
-.svc.on,.day.on,.slot.on{border-color:var(--acc);background:#1d1d1d;box-shadow:0 0 0 1px var(--acc) inset}
-.svc,.day,.slot,.go{transition:transform .12s,background .15s,border-color .15s}.svc:active,.day:active,.slot:active,.go:active{transform:scale(.97)}
-input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,255,255,.2)}
-.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
-.day{flex:0 0 auto;min-width:62px;padding:10px 8px;text-align:center}
-.day small{display:block;color:var(--mut);text-transform:capitalize}
-.day[disabled]{opacity:.35;cursor:default}
-.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.slot{padding:12px 0;text-align:center;font-weight:600}
-input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-size:16px}
-.go{display:block;width:100%;margin-top:16px;border:0;border-radius:14px;padding:16px;font:inherit;font-weight:700;color:#000;background:var(--g);text-align:center;text-decoration:none}
-.go[aria-disabled=true]{opacity:.4;pointer-events:none}
-.warn{background:#2a2412;border:1px solid #7a5f14;color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
-.hide{display:none}.brand{display:block;width:min(56vw,230px);height:auto;margin:14px auto 22px}
+:root{--bg:#F4F2EF;--card:#FFFFFF;--card2:#ECE9E5;--line:#E2DED9;--txt:#111111;--mut:#6A6662;--ink:#111111;--on-ink:#FFFFFF;--ok:#23753F;--okbg:#E6F2EA;--warn:#8F5A00;--warnbg:#FBF0D9;--bad:#B3261E;--badbg:#FBE7E5;--inv:1;--bar:rgba(244,242,239,.86);--ease:cubic-bezier(.2,.8,.2,1)}
+@media(prefers-color-scheme:dark){:root{--bg:#000000;--card:#121212;--card2:#1D1D1D;--line:#2A2A2A;--txt:#F5F3F0;--mut:#9C9893;--ink:#FFFFFF;--on-ink:#000000;--ok:#6FD49A;--okbg:rgba(111,212,154,.12);--warn:#E8B04A;--warnbg:rgba(232,176,74,.12);--bad:#F28B82;--badbg:rgba(242,139,130,.12);--inv:0;--bar:rgba(0,0,0,.82)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;scroll-padding-bottom:140px}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,system-ui,sans-serif;font-size:16px;line-height:1.45;min-height:100vh;min-height:100dvh}
+button,input,a{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.w{max-width:520px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px 0}
+.top[hidden],.prog[hidden]{display:none}
+h1:focus,h2:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* cabeçalho */
+.head{text-align:center;padding:4px 0 2px}
+.brand{display:block;transition:width .25s var(--ease);width:min(44vw,170px);aspect-ratio:4/3;object-fit:contain;margin:0 auto -6px;filter:invert(var(--inv))}
+.head.sm .brand{width:96px;margin-bottom:-2px}
+.studio{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0;font-weight:500}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:10px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 0;border:0;background:none;cursor:pointer;color:var(--mut);font-size:15px}
+.back svg{width:18px;height:18px}
+.back[hidden]{display:inline-flex;visibility:hidden}
+.count{font-size:13px;color:var(--mut);letter-spacing:.02em}
+.prog{display:flex;gap:6px;margin:0 0 22px;padding:0;list-style:none}
+.prog li{flex:1;height:3px;border-radius:3px;background:var(--line);transition:background .25s}
+.prog li.on{background:var(--ink)}
+
+/* títulos */
+h1,h2{font-weight:300;letter-spacing:-.025em;margin:0}
+h1{font-size:30px;line-height:1.12}
+h2{font-size:26px;line-height:1.15;outline:none}
+.lead{color:var(--mut);margin:8px 0 22px;font-size:15px}
+.step{animation:in .24s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:600;margin:26px 2px 10px}
+
+/* serviços */
+.svcs{display:grid;gap:10px;margin:0;padding:0;border:0}
+.svc{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:left;cursor:pointer;transition:border-color .15s,transform .12s,box-shadow .15s}
+.svc:active{transform:scale(.985)}
+.svc .nm{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
+.svc .nm small{display:block;color:var(--mut);font-weight:400;font-size:14px;margin-top:1px}
+.svc .pr{font-weight:600;white-space:nowrap}
+.svc .ck{flex:0 0 22px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;transition:all .15s}
+.svc .ck svg{width:13px;height:13px;opacity:0;stroke:var(--on-ink)}
+.svc[aria-checked=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.svc[aria-checked=true] .ck{background:var(--ink);border-color:var(--ink)}
+.svc[aria-checked=true] .ck svg{opacity:1}
+
+/* dias */
+.days{display:flex;gap:8px;overflow-x:auto;margin:0 -18px;padding:2px 18px 10px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 auto;scroll-snap-align:start;width:58px;min-height:78px;padding:10px 0;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:border-color .15s,background .15s}
+.day .wd{font-size:12px;color:var(--mut);text-transform:capitalize}
+.day .dn{font-size:21px;font-weight:500;line-height:1.1}
+.day .mo{font-size:11px;color:var(--mut);text-transform:capitalize;min-height:13px}
+.day[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.day[aria-pressed=true] .wd,.day[aria-pressed=true] .mo{color:var(--on-ink);opacity:.75}
+.day[aria-disabled=true]{opacity:.38;cursor:default;background:transparent;border-style:dashed}
+.dayname{margin:4px 2px 0;font-size:15px;color:var(--mut)}
+
+/* horários */
+.period{font-size:13px;color:var(--mut);margin:18px 2px 8px;font-weight:500}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer;transition:border-color .15s,background .15s,transform .12s}
+.slot:active{transform:scale(.97)}
+.slot[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+
+/* dados */
+.sum{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:4px 16px;margin:0 0 20px}
+.sum div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.sum div:last-child{border:0}
+.sum dt{color:var(--mut);font-size:14px}
+.sum dd{margin:0;font-weight:500;text-align:right;text-transform:none;overflow-wrap:anywhere}
+.fld label{display:block;font-size:14px;font-weight:500;margin:0 2px 8px}
+.fld input{width:100%;min-height:52px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px}
+.fld input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 18%,transparent)}
+.fld.err input{border-color:var(--bad)}
+.msg{color:var(--bad);font-size:14px;margin:8px 2px 0;min-height:20px}
+.hint{font-size:14px;color:var(--mut);margin:14px 2px 0}
+
+/* avisos e estados */
+.note{border-radius:12px;padding:11px 14px;font-size:14px;margin:0 0 18px;background:var(--warnbg);color:var(--warn)}
+.empty{text-align:center;border:1px dashed var(--line);border-radius:14px;padding:26px 18px;margin-top:8px;color:var(--mut)}
+.empty b{display:block;color:var(--txt);font-weight:500;margin-bottom:4px;font-size:17px}
+.state{padding:48px 4px;text-align:center}
+.state p{color:var(--mut)}
+.okmark{width:60px;height:60px;border-radius:50%;background:var(--okbg);color:var(--ok);display:grid;place-items:center;margin:8px auto 18px}
+.okmark svg{width:28px;height:28px}
+.steps{margin:0 0 22px;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:14px;padding:12px 0;color:var(--txt)}
+.steps li::before{content:counter(s);flex:0 0 28px;height:28px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;color:var(--mut)}
+
+/* botões */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border:0;border-radius:14px;padding:0 18px;background:var(--ink);color:var(--on-ink);font-weight:600;text-align:center;text-decoration:none;cursor:pointer;transition:opacity .15s,transform .12s}
+.btn:active{transform:scale(.98)}
+.btn[aria-disabled=true]{opacity:.35;cursor:default}
+.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line);font-weight:500}
+.btn svg{width:20px;height:20px}
+.pad{height:150px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bar);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border-top:1px solid var(--line);padding:12px 18px max(12px,env(safe-area-inset-bottom))}
+.bar[hidden]{display:none}
+.bar .in{max-width:520px;margin:0 auto}
+.bar .sm{font-size:14px;margin:0 2px 10px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sm b{color:var(--txt);font-weight:500}
+.bar .sm:empty{display:none}
+
+@media(min-width:560px){.w{padding-top:40px}.slots{grid-template-columns:repeat(4,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<div class="w" id="app"></div>
+<div class="w">
+  <header class="head" id="head"></header>
+  <div class="top" id="top" hidden>
+    <button class="back" id="back" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Voltar</button>
+    <span class="count" id="count"></span>
+  </div>
+  <ol class="prog" id="prog" hidden aria-hidden="true"><li></li><li></li><li></li></ol>
+  <main id="app" aria-live="polite"></main>
+  <div class="pad"></div>
+</div>
+<div class="bar" id="bar" hidden><div class="in"><p class="sm" id="sm"></p><div id="cta"></div></div></div>
 <script src="core.js"></script>
 <script>
 (function(){
-var app=document.getElementById('app'), data=null;
+var app=document.getElementById('app'), head=document.getElementById('head'), top_=document.getElementById('top'), prog=document.getElementById('prog'),
+    bar=document.getElementById('bar'), sm=document.getElementById('sm'), cta=document.getElementById('cta'), count=document.getElementById('count'), back=document.getElementById('back');
+var sent='', demo=/demo/.test(location.search), data=null, title='Agendar horário', age=0, list=[], step=1;
+var sel={sv:null,date:null,t:null,nm:''};
+try{sel.nm=localStorage.getItem('ag.nm')||''}catch(e){}
+var API=demo?'':'../api/';
+var WA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.500l1.700-5.100A8.500 8.500 0 1 1 21 11.500z"/></svg>';
+var CHK='<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-var sel={sv:null,date:null,t:null}, list=[], title='Agendar horário', age=0;
 function dayLabel(d){return d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}
-function draw(){
-  var h=(/demo/.test(location.search)?'':'<img class="brand" src="../marca/logo.png" alt="Ana Bianzeno · Nail Design">')+'<h1>'+esc(title)+'</h1><p class="mut">Escolha o serviço, o dia e o horário. O pedido vai pelo WhatsApp e a confirmação é feita por lá.</p>';
-  if(age>10)h+='<div class="warn">Este link pode estar desatualizado. Se não achar o horário que quer, chame no WhatsApp.</div>';
-  h+='<h2>1. Serviço</h2>'+data.sv.map(function(s,i){return '<button class="svc'+(sel.sv===i?' on':'')+'" data-sv="'+i+'"><span>'+esc(s[0])+'<small>'+s[2]+' min</small></span><b>'+AG.brl(s[1])+'</b></button>'}).join('');
-  if(sel.sv!=null){
-    var sv=data.sv[sel.sv]; list=AG.days(data,sv[2]);
-    h+='<h2>2. Dia</h2><div class="days">'+list.map(function(d,i){var n=d.free.length;return '<button class="day'+(sel.date===d.date?' on':'')+'" data-d="'+i+'"'+(n?'':' disabled')+'><small>'+d.d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')+'</small><b>'+d.d.getDate()+'</b><small>'+d.d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+'</small></button>'}).join('')+'</div>';
-    if(!list.some(function(d){return d.free.length}))h+='<p class="mut" style="margin-top:8px">Sem horários livres nos próximos dias. Chame no WhatsApp.</p>';
-  }
-  if(sel.date){
-    var dd=list.filter(function(d){return d.date===sel.date})[0];
-    h+='<h2>3. Horário</h2><div class="slots">'+dd.free.map(function(t){return '<button class="slot'+(sel.t===t?' on':'')+'" data-t="'+t+'">'+AG.hhmm(t)+'</button>'}).join('')+'</div>';
-  }
-  if(sel.t!=null){
-    h+='<h2>4. Seu nome</h2><input id="nm" placeholder="Como você se chama?" autocomplete="name" value="'+esc(sel.nm||'')+'"><a class="go" id="go" aria-disabled="true" target="_blank" rel="noopener">Pedir pelo WhatsApp 💬</a><p class="mut" style="margin-top:10px;text-align:center">O horário só fica reservado depois que a confirmação chegar.</p>';
-  }
-  app.innerHTML=h; if(sel.t!=null)link();
+function cap(t){return t.charAt(0).toUpperCase()+t.slice(1)}
+function cur(){return list.filter(function(d){return d.date===sel.date})[0]}
+function svc(){return sel.sv!=null?data.sv[sel.sv]:null}
+function waGeneric(txt){return 'https://wa.me/'+AG.waDigits(data.w)+'?text='+encodeURIComponent(txt)}
+function waBtn(txt,label,cls){return '<a class="btn '+(cls||'ghost')+'" target="_blank" rel="noopener" href="'+waGeneric(txt)+'">'+WA+label+'</a>'}
+
+function header(){
+  head.innerHTML=(demo?'':'<img class="brand" src="../marca/logo.png" alt="Ana Bianzeno · Nail Design">')+(demo?'<p class="studio">Agendamento online</p>':'');
 }
-function link(){
-  var nm=document.getElementById('nm').value.trim(), g=document.getElementById('go');
-  sel.nm=nm; if(!nm){g.setAttribute('aria-disabled','true');g.removeAttribute('href');return}
-  var dd=list.filter(function(d){return d.date===sel.date})[0], txt=AG.message(data,data.sv[sel.sv],sel.date,sel.t,nm,dayLabel(dd.d),new URL('../',location.href).href.split('#')[0]);
-  g.setAttribute('href','https://wa.me/'+AG.waDigits(data.w)+'?text='+encodeURIComponent(txt));g.setAttribute('aria-disabled','false');
+function chrome(){
+  var on=step>=1&&step<=3;
+  head.className=step>1?'head sm':'head'; top_.hidden=!on||!data; prog.hidden=!on||!data;
+  back.hidden=step<=1; count.textContent='Passo '+step+' de 3';
+  [].forEach.call(prog.children,function(li,i){li.className=i<step?'on':''});
 }
-app.addEventListener('click',function(e){
-  var b=e.target.closest('button'); if(!b)return;
-  if(b.hasAttribute('data-sv')){sel={sv:+b.getAttribute('data-sv'),date:null,t:null,nm:sel.nm}}
-  else if(b.hasAttribute('data-d')){sel.date=list[+b.getAttribute('data-d')].date;sel.t=null}
-  else if(b.hasAttribute('data-t')){sel.t=+b.getAttribute('data-t')}
-  else return;
-  draw();
+function focusTitle(){var h=app.querySelector('h2,h1');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}window.scrollTo(0,0)}
+
+/* ---------- passos ---------- */
+function s1(){
+  var h='<section class="step"><h1 id="t">'+esc(title)+'</h1><p class="lead">Escolha o serviço, o dia e o horário. O pedido segue pelo WhatsApp e a confirmação é feita por lá.</p>';
+  if(age>10)h+='<p class="note" role="status">Este link pode estar desatualizado. Se não achar o horário que quer, chame no WhatsApp.</p>';
+  h+='<div class="label" id="lb1" style="margin-top:0">Qual serviço?</div><div class="svcs" role="radiogroup" aria-labelledby="lb1">'+
+    data.sv.map(function(s,i){return '<button type="button" class="svc" role="radio" aria-checked="'+(sel.sv===i)+'" data-sv="'+i+'"><span class="nm">'+esc(s[0])+'<small>'+s[2]+' min</small></span><span class="pr">'+AG.brl(s[1])+'</span><span class="ck">'+CHK+'</span></button>'}).join('')+'</div></section>';
+  app.innerHTML=h; bottom();
+}
+function s2(){
+  var sv=svc(); list=AG.days(data,sv[2]);
+  var any=list.some(function(d){return d.free.length});
+  var h='<section class="step"><h2>Dia e horário</h2><p class="lead">'+esc(sv[0])+' · '+sv[2]+' min</p>';
+  if(!any){
+    h+='<div class="empty"><b>Sem horários livres por enquanto</b>Os próximos dias já estão ocupados. Fale com a gente pelo WhatsApp que a gente encontra um horário.</div><div style="margin-top:14px">'+waBtn('Oi! Vi o link de agendamento, mas não achei horário disponível para '+sv[0]+'. Pode me ajudar?','Chamar no WhatsApp','btn')+'</div></section>';
+    app.innerHTML=h; bottom(); return;
+  }
+  if(sel.date&&!(cur()&&cur().free.length)){sel.date=null;sel.t=null}
+  if(!sel.date){var f=list.filter(function(d){return d.free.length})[0];sel.date=f.date;sel.t=null}
+  h+='<div class="days" id="days" role="group" aria-label="Dias disponíveis">'+list.map(function(d,i){
+    var n=d.free.length, lab=dayLabel(d.d)+(n?', '+n+(n===1?' horário livre':' horários livres'):', sem horários');
+    var first=d.d.getDate()===1||i===0;
+    return '<button type="button" class="day" data-d="'+i+'" aria-pressed="'+(sel.date===d.date)+'"'+(n?'':' aria-disabled="true"')+' aria-label="'+esc(lab)+'"><span class="wd">'+d.d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')+'</span><span class="dn">'+d.d.getDate()+'</span><span class="mo">'+(first?d.d.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''):'')+'</span></button>'}).join('')+'</div>'+
+    '<div id="slotbox"></div></section>';
+  app.innerHTML=h; slotsBox(); bottom();
+  var on=app.querySelector('.day[aria-pressed=true]'); if(on)on.scrollIntoView({inline:'center',block:'nearest'});
+}
+function slotsBox(){
+  var d=cur(), sv=svc(), box=document.getElementById('slotbox'); if(!box)return;
+  var groups=[['Manhã',0,720],['Tarde',720,1080],['Noite',1080,1441]], h='<p class="dayname" id="dn">'+esc(cap(dayLabel(d.d)))+'</p>';
+  groups.forEach(function(g){
+    var l=d.free.filter(function(t){return t>=g[1]&&t<g[2]}); if(!l.length)return;
+    h+='<div class="period" id="p'+g[1]+'">'+g[0]+'</div><div class="slots" role="group" aria-labelledby="p'+g[1]+'">'+l.map(function(t){return '<button type="button" class="slot" data-t="'+t+'" aria-pressed="'+(sel.t===t)+'">'+AG.hhmm(t)+'</button>'}).join('')+'</div>';
+  });
+  box.innerHTML=h;
+}
+function s3(){
+  var sv=svc(), d=cur();
+  var h='<section class="step"><h2>Seus dados</h2><p class="lead">Confira o pedido e diga como podemos te chamar.</p>'+
+   '<dl class="sum"><div><dt>Serviço</dt><dd>'+esc(sv[0])+'</dd></div><div><dt>Dia</dt><dd>'+esc(cap(dayLabel(d.d)))+'</dd></div><div><dt>Horário</dt><dd>'+AG.hhmm(sel.t)+' – '+AG.hhmm(sel.t+sv[2])+'</dd></div><div><dt>Valor</dt><dd>'+AG.brl(sv[1])+'</dd></div></dl>'+
+   '<div class="fld" id="fld"><label for="nm">Seu nome</label><input id="nm" autocomplete="name" autocapitalize="words" enterkeyhint="go" placeholder="Como você se chama?" value="'+esc(sel.nm)+'" aria-describedby="er"><p class="msg" id="er" role="alert"></p></div>'+
+   '<p class="hint">O horário só fica reservado depois que a confirmação chegar pelo WhatsApp.</p></section>';
+  app.innerHTML=h; bottom();
+}
+function s4(){
+  var sv=svc(), d=cur();
+  if(sent==='ok'){
+    app.innerHTML='<section class="step state"><div class="okmark">'+CHK.replace('<svg','<svg stroke="currentColor"')+'</div><h2>Pedido enviado</h2><p class="lead" style="margin-bottom:22px">'+esc(sv[0])+' · '+esc(cap(dayLabel(d.d)))+' às '+AG.hhmm(sel.t)+'</p><ol class="steps" style="text-align:left"><li><span>A profissional recebeu o seu pedido e vai confirmar o horário.</span></li><li><span>Para ser avisada mais rápido, toque abaixo e mande um oi pelo WhatsApp.</span></li></ol><a class="btn" target="_blank" rel="noopener" href="'+waGeneric('Oi! Acabei de pedir um horário pelo link: '+sv[0]+', '+dayLabel(d.d)+' às '+AG.hhmm(sel.t)+'. Meu nome é '+sel.nm+'.')+'">'+WA+'Avisar no WhatsApp</a><button type="button" class="btn ghost" id="newone" style="margin-top:10px">Fazer outro pedido</button></section>';
+    bottom(); chrome(); return;
+  }
+  app.innerHTML='<section class="step state"><div class="okmark">'+CHK.replace('<svg','<svg stroke="currentColor"')+'</div><h2>'+(sent==='fail'?'Falta só enviar':'Pedido pronto para enviar')+'</h2><p class="lead" style="margin-bottom:22px">'+esc(sv[0])+' · '+esc(cap(dayLabel(d.d)))+' às '+AG.hhmm(sel.t)+'</p>'+
+   '<ol class="steps" style="text-align:left"><li><span>'+(sent==='fail'?'Não consegui enviar direto agora. Toque abaixo e, no WhatsApp, toque em <b>enviar</b>.':'No WhatsApp, toque em <b>enviar</b> na mensagem que abrimos para você.')+'</span></li><li><span>Aguarde a confirmação do horário por lá.</span></li></ol>'+
+   '<a class="btn" id="again" target="_blank" rel="noopener" href="'+waLink()+'">'+WA+(sent==='fail'?'Enviar pelo WhatsApp':'Abrir WhatsApp de novo')+'</a><button type="button" class="btn ghost" id="newone" style="margin-top:10px">Escolher outro horário</button></section>';
+  bottom(); chrome();
+}
+function waLink(){
+  var d=cur();
+  var txt=AG.message(data,svc(),sel.date,sel.t,sel.nm,dayLabel(d.d),new URL('../',location.href).href.split('#')[0]);
+  return 'https://wa.me/'+AG.waDigits(data.w)+'?text='+encodeURIComponent(txt);
+}
+
+/* ---------- barra inferior ---------- */
+function bottom(){
+  var sv=svc(), d=sel.date&&list.length?cur():null, ok=false, txt='', label='Continuar';
+  if(step===1){ok=sel.sv!=null;txt=sv?'<b>'+esc(sv[0])+'</b> · '+AG.brl(sv[1]):''}
+  else if(step===2){ok=sel.t!=null;txt=ok?'<b>'+esc(cap(dayLabel(d.d)))+'</b> · '+AG.hhmm(sel.t):'Escolha um horário'}
+  else if(step===3){ok=true;txt=''}
+  if(step===4||(step===2&&!list.some(function(x){return x.free.length}))){bar.hidden=true;return}
+  bar.hidden=false; sm.innerHTML=txt;
+  if(step===3){cta.innerHTML='<a class="btn" id="go" target="_blank" rel="noopener" href="#">'+(online()?'Enviar pedido':WA+'Enviar pedido pelo WhatsApp')+'</a>';nameCheck(true)}
+  else cta.innerHTML='<button type="button" class="btn" id="next" aria-disabled="'+(!ok)+'">'+label+'</button>';
+}
+function online(){return !!(API&&data&&data.sid)}
+function nameCheck(quiet){
+  var el=document.getElementById('nm'), g=document.getElementById('go'); if(!el||!g)return false;
+  sel.nm=el.value.trim().replace(/\s+/g,' ');
+  var ok=sel.nm.length>=2;
+  g.setAttribute('aria-disabled',String(!ok));
+  if(ok){g.setAttribute('href',online()?'#':waLink());document.getElementById('fld').classList.remove('err');document.getElementById('er').textContent=''}
+  else{g.setAttribute('href','#');if(!quiet){document.getElementById('fld').classList.add('err');document.getElementById('er').textContent=sel.nm?'Digite seu nome completo ou como prefere ser chamada.':'Digite seu nome para continuar.'}}
+  return ok;
+}
+
+/* ---------- navegação ---------- */
+function go(n,push){
+  step=n; if(push!==false)history.pushState({s:n},'');
+  chrome(); [null,s1,s2,s3,s4][n](); if(n!==4)chrome(); focusTitle();
+}
+window.addEventListener('popstate',function(e){
+  var n=(e.state&&e.state.s)||1; if(!data)return;
+  if(n>=2&&sel.sv==null)n=1; if(n>=3&&sel.t==null)n=Math.min(n,2); if(n===4)n=3;
+  go(n,false);
 });
-app.addEventListener('input',function(e){if(e.target.id==='nm')link()});
+back.addEventListener('click',function(){history.back()});
+
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button,a'); if(!b||!data)return;
+  if(b.hasAttribute('data-sv')){
+    var i=+b.getAttribute('data-sv'); if(sel.sv!==i){sel.sv=i;sel.date=null;sel.t=null}
+    [].forEach.call(app.querySelectorAll('.svc'),function(x){x.setAttribute('aria-checked',String(x===b))}); bottom();
+  }else if(b.hasAttribute('data-d')){
+    if(b.getAttribute('aria-disabled')==='true')return;
+    var d=list[+b.getAttribute('data-d')]; sel.date=d.date;sel.t=null;
+    [].forEach.call(app.querySelectorAll('.day'),function(x){x.setAttribute('aria-pressed',String(x===b))}); slotsBox(); bottom();
+  }else if(b.hasAttribute('data-t')){
+    sel.t=+b.getAttribute('data-t');
+    [].forEach.call(app.querySelectorAll('.slot'),function(x){x.setAttribute('aria-pressed',String(x===b))}); bottom();
+  }else if(b.id==='next'){
+    if(b.getAttribute('aria-disabled')==='true')return; go(step+1);
+  }else if(b.id==='go'){
+    if(!nameCheck(false)){e.preventDefault();document.getElementById('nm').focus();return}
+    try{localStorage.setItem('ag.nm',sel.nm)}catch(x){}
+    if(online()){e.preventDefault();submit(b);return}
+    sent='';setTimeout(function(){go(4)},400);
+  }else if(b.id==='newone'){
+    sel.t=null; sent=''; go(2);
+  }
+});
+document.addEventListener('input',function(e){if(e.target.id==='nm')nameCheck(true)});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='nm'){e.preventDefault();var g=document.getElementById('go');if(g)g.click()}});
+
+function submit(btn){
+  if(btn.getAttribute('aria-busy')==='true')return;
+  btn.setAttribute('aria-busy','true');var old=btn.innerHTML;btn.textContent='Enviando…';
+  var sv=svc(),ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){ctl&&ctl.abort()},9000);
+  fetch(API+'pedido',{method:'POST',headers:{'content-type':'application/json'},signal:ctl?ctl.signal:undefined,body:JSON.stringify({sid:data.sid,name:sel.nm,sv:sv[0],date:sel.date,time:AG.hhmm(sel.t),dur:sv[2],price:sv[1]})})
+  .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(!j||!j.ok)throw 0;sent='ok'}).catch(function(){sent='fail'})
+  .then(function(){clearTimeout(tm);if(sent==='fail')data.sid='';go(4)});
+}
+function fail(t,p){header();app.innerHTML='<section class="state"><h1>'+t+'</h1><p>'+p+'</p></section>'}
+header();
 AG.unpack(location.hash.replace(/^#/,'')).then(function(d){
-  if(d&&d.unsupported){app.innerHTML='<h1>Atualize seu navegador</h1><p class="mut">Este link precisa de um navegador mais novo. Peça um link novo pelo WhatsApp.</p>';return}
-  if(!d){app.innerHTML='<h1>Link inválido</h1><p class="mut">Peça um novo link de agendamento pelo WhatsApp.</p>';return}
-  data=d;title=d.n||'Agendar horário';age=(Date.now()-AG.parseIso(d.g).getTime())/864e5;document.title=title;draw();
+  if(d&&d.unsupported)return fail('Atualize seu navegador','Este link precisa de um navegador mais novo. Peça um link novo pelo WhatsApp.');
+  if(!d)return fail('Link inválido','Não conseguimos abrir este link. Peça um novo link de agendamento pelo WhatsApp.');
+  data=d; title=d.n||'Agendar horário'; age=(Date.now()-AG.parseIso(d.g).getTime())/864e5; document.title=title;
+  history.replaceState({s:1},''); go(1,false);
 });
 })();
 </script>
