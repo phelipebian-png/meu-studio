@@ -138,7 +138,7 @@ h2{font-size:26px;line-height:1.15;outline:none}
 var app=document.getElementById('app'), head=document.getElementById('head'), top_=document.getElementById('top'), prog=document.getElementById('prog'),
     bar=document.getElementById('bar'), sm=document.getElementById('sm'), cta=document.getElementById('cta'), count=document.getElementById('count'), back=document.getElementById('back');
 var sent='', demo=/demo/.test(location.search), data=null, title='Agendar horário', age=0, list=[], step=1;
-var sel={sv:null,date:null,t:null,nm:''};
+var sel={sv:[],date:null,t:null,nm:''};
 try{sel.nm=localStorage.getItem('ag.nm')||''}catch(e){}
 var API=demo?'':'../api/';
 var WA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.500l1.700-5.100A8.500 8.500 0 1 1 21 11.500z"/></svg>';
@@ -147,7 +147,10 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&am
 function dayLabel(d){return d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}
 function cap(t){return t.charAt(0).toUpperCase()+t.slice(1)}
 function cur(){return list.filter(function(d){return d.date===sel.date})[0]}
-function svc(){return sel.sv!=null?data.sv[sel.sv]:null}
+function svc(){return sel.sv.slice().sort(function(a,b){return a-b}).map(function(i){return data.sv[i]})}
+function tot(){return AG.totals(svc())}
+function names(l){return l.map(function(s){return s[0]}).join(' + ')}
+function durTxt(m){return AG.durTxt(m)}
 function waGeneric(txt){return 'https://wa.me/'+AG.waDigits(data.w)+'?text='+encodeURIComponent(txt)}
 function waBtn(txt,label,cls){return '<a class="btn '+(cls||'ghost')+'" target="_blank" rel="noopener" href="'+waGeneric(txt)+'">'+WA+label+'</a>'}
 
@@ -164,18 +167,18 @@ function focusTitle(){var h=app.querySelector('h2,h1');if(h){h.setAttribute('tab
 
 /* ---------- passos ---------- */
 function s1(){
-  var h='<section class="step"><h1 id="t">'+esc(title)+'</h1><p class="lead">Escolha o serviço, o dia e o horário. O pedido segue pelo WhatsApp e a confirmação é feita por lá.</p>';
+  var h='<section class="step"><h1 id="t">'+esc(title)+'</h1><p class="lead">Escolha o serviço (pode marcar mais de um), o dia e o horário. O pedido segue pelo WhatsApp e a confirmação é feita por lá.</p>';
   if(age>10)h+='<p class="note" role="status">Este link pode estar desatualizado. Se não achar o horário que quer, chame no WhatsApp.</p>';
-  h+='<div class="label" id="lb1" style="margin-top:0">Qual serviço?</div><div class="svcs" role="radiogroup" aria-labelledby="lb1">'+
-    data.sv.map(function(s,i){return '<button type="button" class="svc" role="radio" aria-checked="'+(sel.sv===i)+'" data-sv="'+i+'"><span class="nm">'+esc(s[0])+'<small>'+s[2]+' min</small></span><span class="pr">'+AG.brl(s[1])+'</span><span class="ck">'+CHK+'</span></button>'}).join('')+'</div></section>';
+  h+='<div class="label" id="lb1" style="margin-top:0">Quais serviços?</div><div class="svcs" role="group" aria-labelledby="lb1">'+
+    data.sv.map(function(s,i){return '<button type="button" class="svc" role="checkbox" aria-checked="'+(sel.sv.indexOf(i)>=0)+'" data-sv="'+i+'"><span class="nm">'+esc(s[0])+'<small>'+s[2]+' min</small></span><span class="pr">'+AG.brl(s[1])+'</span><span class="ck">'+CHK+'</span></button>'}).join('')+'</div></section>';
   app.innerHTML=h; bottom();
 }
 function s2(){
-  var sv=svc(); list=AG.days(data,sv[2]);
+  var sv=svc(), T=tot(); list=AG.days(data,T.dur);
   var any=list.some(function(d){return d.free.length});
-  var h='<section class="step"><h2>Dia e horário</h2><p class="lead">'+esc(sv[0])+' · '+sv[2]+' min</p>';
+  var h='<section class="step"><h2>Dia e horário</h2><p class="lead">'+esc(names(sv))+' · '+durTxt(T.dur)+(sv.length>1?' no total':'')+'</p>';
   if(!any){
-    h+='<div class="empty"><b>Sem horários livres por enquanto</b>Os próximos dias já estão ocupados. Fale com a gente pelo WhatsApp que a gente encontra um horário.</div><div style="margin-top:14px">'+waBtn('Oi! Vi o link de agendamento, mas não achei horário disponível para '+sv[0]+'. Pode me ajudar?','Chamar no WhatsApp','btn')+'</div></section>';
+    h+='<div class="empty"><b>Sem horários livres por enquanto</b>Os próximos dias já estão ocupados. Fale com a gente pelo WhatsApp que a gente encontra um horário.</div><div style="margin-top:14px">'+waBtn('Oi! Vi o link de agendamento, mas não achei horário disponível para '+names(sv)+'. Pode me ajudar?','Chamar no WhatsApp','btn')+'</div></section>';
     app.innerHTML=h; bottom(); return;
   }
   if(sel.date&&!(cur()&&cur().free.length)){sel.date=null;sel.t=null}
@@ -189,7 +192,7 @@ function s2(){
   var on=app.querySelector('.day[aria-pressed=true]'); if(on)on.scrollIntoView({inline:'center',block:'nearest'});
 }
 function slotsBox(){
-  var d=cur(), sv=svc(), box=document.getElementById('slotbox'); if(!box)return;
+  var d=cur(), box=document.getElementById('slotbox'); if(!box)return;
   var groups=[['Manhã',0,720],['Tarde',720,1080],['Noite',1080,1441]], h='<p class="dayname" id="dn">'+esc(cap(dayLabel(d.d)))+'</p>';
   groups.forEach(function(g){
     var l=d.free.filter(function(t){return t>=g[1]&&t<g[2]}); if(!l.length)return;
@@ -198,20 +201,20 @@ function slotsBox(){
   box.innerHTML=h;
 }
 function s3(){
-  var sv=svc(), d=cur();
+  var sv=svc(), d=cur(), T=tot();
   var h='<section class="step"><h2>Seus dados</h2><p class="lead">Confira o pedido e diga como podemos te chamar.</p>'+
-   '<dl class="sum"><div><dt>Serviço</dt><dd>'+esc(sv[0])+'</dd></div><div><dt>Dia</dt><dd>'+esc(cap(dayLabel(d.d)))+'</dd></div><div><dt>Horário</dt><dd>'+AG.hhmm(sel.t)+' – '+AG.hhmm(sel.t+sv[2])+'</dd></div><div><dt>Valor</dt><dd>'+AG.brl(sv[1])+'</dd></div></dl>'+
+   '<dl class="sum"><div><dt>'+(sv.length>1?'Serviços':'Serviço')+'</dt><dd>'+sv.map(function(x){return esc(x[0])}).join('<br>')+'</dd></div><div><dt>Dia</dt><dd>'+esc(cap(dayLabel(d.d)))+'</dd></div><div><dt>Horário</dt><dd>'+AG.hhmm(sel.t)+' – '+AG.hhmm(sel.t+T.dur)+'</dd></div><div><dt>Valor</dt><dd>'+AG.brl(T.price)+'</dd></div></dl>'+
    '<div class="fld" id="fld"><label for="nm">Seu nome</label><input id="nm" autocomplete="name" autocapitalize="words" enterkeyhint="go" placeholder="Como você se chama?" value="'+esc(sel.nm)+'" aria-describedby="er"><p class="msg" id="er" role="alert"></p></div>'+
    '<p class="hint">O horário só fica reservado depois que a confirmação chegar pelo WhatsApp.</p></section>';
   app.innerHTML=h; bottom();
 }
 function s4(){
-  var sv=svc(), d=cur();
+  var sv=svc(), d=cur(), SN=names(sv);
   if(sent==='ok'){
-    app.innerHTML='<section class="step state"><div class="okmark">'+CHK.replace('<svg','<svg stroke="currentColor"')+'</div><h2>Pedido enviado</h2><p class="lead" style="margin-bottom:22px">'+esc(sv[0])+' · '+esc(cap(dayLabel(d.d)))+' às '+AG.hhmm(sel.t)+'</p><ol class="steps" style="text-align:left"><li><span>A profissional recebeu o seu pedido e vai confirmar o horário.</span></li><li><span>Para ser avisada mais rápido, toque abaixo e mande um oi pelo WhatsApp.</span></li></ol><a class="btn" target="_blank" rel="noopener" href="'+waGeneric('Oi! Acabei de pedir um horário pelo link: '+sv[0]+', '+dayLabel(d.d)+' às '+AG.hhmm(sel.t)+'. Meu nome é '+sel.nm+'.')+'">'+WA+'Avisar no WhatsApp</a><button type="button" class="btn ghost" id="newone" style="margin-top:10px">Fazer outro pedido</button></section>';
+    app.innerHTML='<section class="step state"><div class="okmark">'+CHK.replace('<svg','<svg stroke="currentColor"')+'</div><h2>Pedido enviado</h2><p class="lead" style="margin-bottom:22px">'+esc(SN)+' · '+esc(cap(dayLabel(d.d)))+' às '+AG.hhmm(sel.t)+'</p><ol class="steps" style="text-align:left"><li><span>A profissional recebeu o seu pedido e vai confirmar o horário.</span></li><li><span>Para ser avisada mais rápido, toque abaixo e mande um oi pelo WhatsApp.</span></li></ol><a class="btn" target="_blank" rel="noopener" href="'+waGeneric('Oi! Acabei de pedir um horário pelo link: '+SN+', '+dayLabel(d.d)+' às '+AG.hhmm(sel.t)+'. Meu nome é '+sel.nm+'.')+'">'+WA+'Avisar no WhatsApp</a><button type="button" class="btn ghost" id="newone" style="margin-top:10px">Fazer outro pedido</button></section>';
     bottom(); chrome(); return;
   }
-  app.innerHTML='<section class="step state"><div class="okmark">'+CHK.replace('<svg','<svg stroke="currentColor"')+'</div><h2>'+(sent==='fail'?'Falta só enviar':'Pedido pronto para enviar')+'</h2><p class="lead" style="margin-bottom:22px">'+esc(sv[0])+' · '+esc(cap(dayLabel(d.d)))+' às '+AG.hhmm(sel.t)+'</p>'+
+  app.innerHTML='<section class="step state"><div class="okmark">'+CHK.replace('<svg','<svg stroke="currentColor"')+'</div><h2>'+(sent==='fail'?'Falta só enviar':'Pedido pronto para enviar')+'</h2><p class="lead" style="margin-bottom:22px">'+esc(SN)+' · '+esc(cap(dayLabel(d.d)))+' às '+AG.hhmm(sel.t)+'</p>'+
    '<ol class="steps" style="text-align:left"><li><span>'+(sent==='fail'?'Não consegui enviar direto agora. Toque abaixo e, no WhatsApp, toque em <b>enviar</b>.':'No WhatsApp, toque em <b>enviar</b> na mensagem que abrimos para você.')+'</span></li><li><span>Aguarde a confirmação do horário por lá.</span></li></ol>'+
    '<a class="btn" id="again" target="_blank" rel="noopener" href="'+waLink()+'">'+WA+(sent==='fail'?'Enviar pelo WhatsApp':'Abrir WhatsApp de novo')+'</a><button type="button" class="btn ghost" id="newone" style="margin-top:10px">Escolher outro horário</button></section>';
   bottom(); chrome();
@@ -224,8 +227,8 @@ function waLink(){
 
 /* ---------- barra inferior ---------- */
 function bottom(){
-  var sv=svc(), d=sel.date&&list.length?cur():null, ok=false, txt='', label='Continuar';
-  if(step===1){ok=sel.sv!=null;txt=sv?'<b>'+esc(sv[0])+'</b> · '+AG.brl(sv[1]):''}
+  var sv=svc(), T=tot(), d=sel.date&&list.length?cur():null, ok=false, txt='', label='Continuar';
+  if(step===1){ok=sv.length>0;txt=sv.length===1?'<b>'+esc(sv[0][0])+'</b> · '+AG.brl(T.price):sv.length?'<b>'+sv.length+' serviços</b> · '+durTxt(T.dur)+' · '+AG.brl(T.price):'Escolha pelo menos um serviço'}
   else if(step===2){ok=sel.t!=null;txt=ok?'<b>'+esc(cap(dayLabel(d.d)))+'</b> · '+AG.hhmm(sel.t):'Escolha um horário'}
   else if(step===3){ok=true;txt=''}
   if(step===4||(step===2&&!list.some(function(x){return x.free.length}))){bar.hidden=true;return}
@@ -251,7 +254,7 @@ function go(n,push){
 }
 window.addEventListener('popstate',function(e){
   var n=(e.state&&e.state.s)||1; if(!data)return;
-  if(n>=2&&sel.sv==null)n=1; if(n>=3&&sel.t==null)n=Math.min(n,2); if(n===4)n=3;
+  if(n>=2&&!sel.sv.length)n=1; if(n>=3&&sel.t==null)n=Math.min(n,2); if(n===4)n=3;
   go(n,false);
 });
 back.addEventListener('click',function(){history.back()});
@@ -259,8 +262,9 @@ back.addEventListener('click',function(){history.back()});
 document.addEventListener('click',function(e){
   var b=e.target.closest('button,a'); if(!b||!data)return;
   if(b.hasAttribute('data-sv')){
-    var i=+b.getAttribute('data-sv'); if(sel.sv!==i){sel.sv=i;sel.date=null;sel.t=null}
-    [].forEach.call(app.querySelectorAll('.svc'),function(x){x.setAttribute('aria-checked',String(x===b))}); bottom();
+    var i=+b.getAttribute('data-sv'), k=sel.sv.indexOf(i); if(k>=0)sel.sv.splice(k,1);else sel.sv.push(i);
+    sel.date=null;sel.t=null;
+    b.setAttribute('aria-checked',String(k<0)); bottom();
   }else if(b.hasAttribute('data-d')){
     if(b.getAttribute('aria-disabled')==='true')return;
     var d=list[+b.getAttribute('data-d')]; sel.date=d.date;sel.t=null;
@@ -285,8 +289,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id=
 function submit(btn){
   if(btn.getAttribute('aria-busy')==='true')return;
   btn.setAttribute('aria-busy','true');var old=btn.innerHTML;btn.textContent='Enviando…';
-  var sv=svc(),ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){ctl&&ctl.abort()},9000);
-  fetch(API+'pedido',{method:'POST',headers:{'content-type':'application/json'},signal:ctl?ctl.signal:undefined,body:JSON.stringify({sid:data.sid,name:sel.nm,sv:sv[0],date:sel.date,time:AG.hhmm(sel.t),dur:sv[2],price:sv[1]})})
+  var sv=svc(),T=tot(),ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){ctl&&ctl.abort()},9000);
+  fetch(API+'pedido',{method:'POST',headers:{'content-type':'application/json'},signal:ctl?ctl.signal:undefined,body:JSON.stringify({sid:data.sid,name:sel.nm,sv:names(sv),items:sv.map(function(x){return [x[0],x[2],x[1]]}),date:sel.date,time:AG.hhmm(sel.t),dur:T.dur,price:T.price})})
   .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(!j||!j.ok)throw 0;sent='ok'}).catch(function(){sent='fail'})
   .then(function(){clearTimeout(tm);if(sent==='fail')data.sid='';go(4)});
 }

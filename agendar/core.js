@@ -129,15 +129,21 @@
   function clean(s){return String(s||'').replace(/[|\n\r\s]+/g,' ').trim()}
   function brl(n){return 'R$ '+(+n||0).toFixed(2).replace('.',',')}
   function br(date){return date.split('-').reverse().join('/')}
+  function totals(list){var d=0,p=0;(list||[]).forEach(function(s){d+=+s[2]||0;p+=+s[1]||0});return {dur:d,price:p}}
+  function durTxt(m){var h=Math.floor(m/60),r=m%60;return h?(r?h+'h'+pad(r):h+'h'):m+' min'}
+  /* sv = um serviço [nome,preço,dur] ou uma lista deles */
   function message(data,sv,date,t,nome,dayLabel,appUrl){
-    return 'Oi! 💅 Quero agendar um horário:\n'+
-      '👤 Nome: '+clean(nome)+'\n'+
-      '💄 Serviço: '+clean(sv[0])+' ('+sv[2]+' min · '+brl(sv[1])+')\n'+
+    var list=Array.isArray(sv[0])?sv:[sv], tt=totals(list), svLine;
+    if(list.length===1)svLine='💄 Serviço: '+clean(list[0][0])+' ('+list[0][2]+' min · '+brl(list[0][1])+')\n';
+    else svLine='💄 Serviços:\n'+list.map(function(s){return '• '+clean(s[0])+' ('+s[2]+' min · '+brl(s[1])+')'}).join('\n')+'\n⏱ Total: '+durTxt(tt.dur)+' · '+brl(tt.price)+'\n';
+    return 'Oi! 💅 Quero agendar '+(list.length>1?'estes serviços':'um horário')+':\n'+
+      '👤 Nome: '+clean(nome)+'\n'+svLine+
       '📅 Dia: '+dayLabel+' ('+br(date)+')\n'+
       '🕒 Horário: '+hhmm(t)+'\n'+
-      'Pode confirmar? 💖\n\n🔖 ag:'+date.replace(/-/g,'')+'-'+hhmm(t).replace(':','')+(appUrl?'\n\n👉 Para a profissional, toque para aceitar no app:\n'+appUrl+'#p='+encReq(date,t,sv[0],nome):'');
+      'Pode confirmar? 💖\n\n🔖 ag:'+date.replace(/-/g,'')+'-'+hhmm(t).replace(':','')+(appUrl?'\n\n👉 Para a profissional, toque para aceitar no app:\n'+appUrl+'#p='+encReq(date,t,list.map(function(s){return s[0]}),nome):'');
   }
-  function encReq(date,t,svc,nome){return bytesToB64(utf8('ag:'+date.replace(/-/g,'')+'-'+hhmm(t).replace(':','')+'|'+clean(svc)+'|'+clean(nome)))}
+  /* svc: nome ou lista de nomes (separados por ¦ no código) */
+  function encReq(date,t,svc,nome){var names=(Array.isArray(svc)?svc:[svc]).map(function(x){return clean(x).replace(/¦/g,' ')}).join('¦');return bytesToB64(utf8('ag:'+date.replace(/-/g,'')+'-'+hhmm(t).replace(':','')+'|'+names+'|'+clean(nome)))}
   function decReq(tok){try{return unutf8(b64ToBytes(tok))}catch(e){return ''}}
   function norm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
   var MES=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -147,7 +153,7 @@
   function parseRequest(text,services,now){
     now=now||new Date();
     var t=String(text||'').replace(/[​-‏‪-‮⁠﻿]/g,'').replace(/ /g,' ').replace(/[‘’]/g,"'").replace(/：/g,':').replace(/[*_~`]/g,'').replace(/\r/g,'');
-    var r={date:'',time:'',service:'',name:'',code:false}, m;
+    var r={date:'',time:'',service:'',services:[],name:'',code:false}, m;
     /* 1) código curto (ag:20261208-0900) ou o formato antigo (ag:2026-12-08T09:00|Serviço|Nome) */
     m=/(?:^|[^a-z])ag\s*[:=]?\s*(\d{4})[-\/. ]?(\d{2})[-\/. ]?(\d{2})[\sT_.-]*(\d{1,2})\s*[:h.]?\s*(\d{2})/i.exec(t);
     if(m&&plausible(+m[1],+m[2],+m[3])&&+m[4]<24&&+m[5]<60){r.date=m[1]+'-'+m[2]+'-'+m[3];r.time=pad(+m[4])+':'+m[5];r.code=true;
@@ -169,12 +175,22 @@
       m=/(?:🕒|hor[aá]rio|[àa]s)\s*[:\-]?\s*(\d{1,2})\s*(?::|h|\.)\s*(\d{2})?/i.exec(t)||/(?:^|[^\d])(\d{1,2})\s*:\s*(\d{2})(?!\d)/.exec(t)||/(?:^|[^\d])(\d{1,2})\s*h(?![a-z])/i.exec(t);
       if(m&&+m[1]<24&&(!m[2]||+m[2]<60))r.time=pad(+m[1])+':'+(m[2]||'00');
     }
-    /* 4) serviço */
-    if(!r.service){
-      var lab=/servi[cç]o\s*:?\s*([^\n]+)/i.exec(t), line=lab?lab[1]:'', nt2=norm(t), best='';
-      (services||[]).forEach(function(n){var k=norm(n);if(k&&nt2.indexOf(k)>=0&&k.length>norm(best).length)best=n});
-      r.service=best||line.replace(/^[\s💄:\-]+/,'').replace(/\s*\(.*$/,'').trim();
+    /* 4) serviço(s): lista com • (mensagem nova), nomes conhecidos no texto, ou a linha "Serviço:" */
+    var list=[];
+    if(r.service){list=r.service.split('¦').map(function(x){return x.trim()}).filter(Boolean)}
+    else{
+      var bl=[],re=/^[ \t]*[•·\-*▪◦]\s*([^\n]+)$/gm,bm;
+      while((bm=re.exec(t)))bl.push(bm[1].replace(/\s*\([^)]*\)\s*$/,'').trim());
+      if(bl.length&&/servi[cç]os/i.test(t))list=bl.filter(Boolean);
+      if(!list.length){
+        var nt2=norm(t),hits=[];
+        (services||[]).forEach(function(n){var k=norm(n);if(k&&nt2.indexOf(k)>=0)hits.push(n)});
+        hits=hits.filter(function(n){var k=norm(n);return !hits.some(function(o){var ko=norm(o);return ko.length>k.length&&ko.indexOf(k)>=0})});
+        if(hits.length)list=hits.sort(function(a,b){return nt2.indexOf(norm(a))-nt2.indexOf(norm(b))});
+      }
+      if(!list.length){var lab=/servi[cç]o\s*:?\s*([^\n]+)/i.exec(t);if(lab){var one=lab[1].replace(/^[\s💄:\-]+/,'').replace(/\s*\(.*$/,'').trim();if(one)list=[one]}}
     }
+    r.services=list; r.service=list.join(' + ');
     /* 5) nome */
     if(!r.name){
       m=/(?:👤\s*)?nome\s*:\s*([^\n]+)/i.exec(t)||/aqui\s+[ée]\s+(?:a\s+|o\s+)?([^\n!.💅,;]+?)(?:\s*(?:gostaria|quero|queria|preciso|vou|pode)|[!.💅,;\n]|$)/i.exec(t);
@@ -184,6 +200,6 @@
     return r;
   }
   function waDigits(p){var d=String(p||'').replace(/\D/g,'').replace(/^0+/,'');if(d.length===10||d.length===11)d='55'+d;return d}
-  var api={STEP:STEP,NOTICE:NOTICE,HORIZON:HORIZON,pack:pack,unpack:unpack,toBytes:toBytes,fromBytes:fromBytes,slots:slots,days:days,message:message,parseRequest:parseRequest,waDigits:waDigits,hhmm:hhmm,iso:iso,brl:brl,tmin:tmin,norm:norm,decReq:decReq,parseIso:parseIso,legacyEncode:function(o){return b64e(JSON.stringify(o))}};
+  var api={totals:totals,durTxt:durTxt,STEP:STEP,NOTICE:NOTICE,HORIZON:HORIZON,pack:pack,unpack:unpack,toBytes:toBytes,fromBytes:fromBytes,slots:slots,days:days,message:message,parseRequest:parseRequest,waDigits:waDigits,hhmm:hhmm,iso:iso,brl:brl,tmin:tmin,norm:norm,decReq:decReq,parseIso:parseIso,legacyEncode:function(o){return b64e(JSON.stringify(o))}};
   if(typeof module!=='undefined'&&module.exports)module.exports=api; else root.AG=api;
 })(this);

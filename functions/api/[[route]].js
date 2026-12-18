@@ -30,7 +30,10 @@ export async function onRequest({ request, env, params }) {
   }
   if (route === 'pedido') {
     if (!(await kv.get('reg:' + b.sid))) return J({ erro: 'desconhecido' }, 404);
-    const p = { name: clean(b.name, 60), sv: clean(b.sv, 80), date: clean(b.date, 10), time: clean(b.time, 5), dur: Math.min(600, Math.max(5, +b.dur || 60)), price: Math.max(0, +b.price || 0) };
+    // vários serviços: items = [[nome, minutos, preço], ...]; sv continua com os nomes juntos (compatível com a versão antiga do app)
+    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 8).map(i => Array.isArray(i) ? [clean(i[0], 80), Math.min(600, Math.max(5, +i[1] || 60)), Math.max(0, +i[2] || 0)] : null).filter(i => i && i[0]);
+    const p = { name: clean(b.name, 60), sv: items.length ? items.map(i => i[0]).join(' + ').slice(0, 300) : clean(b.sv, 80), date: clean(b.date, 10), time: clean(b.time, 5), dur: Math.min(1200, Math.max(5, +b.dur || 60)), price: Math.max(0, +b.price || 0) };
+    if (items.length) p.items = items;
     if (p.name.length < 2 || !p.sv || !/^\d{4}-\d{2}-\d{2}$/.test(p.date) || !/^\d{2}:\d{2}$/.test(p.time)) return J({ erro: 'dados' }, 400);
     const list = await kv.list({ prefix: 'req:' + b.sid + ':', limit: MAX_PENDING + 1 });
     if (list.keys.length >= MAX_PENDING) return J({ erro: 'cheio' }, 429);
