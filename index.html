@@ -492,10 +492,10 @@ function ensureStock(){
   S.services.forEach(function(sv){if(!Array.isArray(sv.uses))sv.uses=[]});
   S.stock.forEach(function(i){if(i.track==null)i.track=true});
 }
-var APP_VERSION='v31';
+var APP_VERSION='v32';
 var PALETTE=['#e879a9','#a78bfa','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#2dd4bf'];
 var DEFDUR={'Manicure':45,'Pedicure':60,'Mão e pé':100,'Alongamento (gel/fibra)':150,'Manutenção de alongamento':120,'Esmaltação em gel':60,'Remoção':30,'Nail art (por unha)':15};
-function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(sv.ret==null)sv.ret=DEFRET[sv.name]||0;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
+function ensureSvc(){S.services.forEach(function(sv,i){if(!(+sv.dur>0))sv.dur=DEFDUR[sv.name]||60;if(sv.ret==null)sv.ret=DEFRET[sv.name]||0;if(sv.per==null)sv.per=sv.name==='Nail art (por unha)'?1:0;if(!/^#[0-9a-f]{6}$/i.test(sv.color||''))sv.color=PALETTE[i%PALETTE.length]})}
 function ensureSet(){
   var d={workStart:'08:00',workEnd:'21:00',loyaltyN:10,loyaltyPrize:'Desconto de 50% no atendimento',remind:30,feeCredit:0,feeDebit:0,studioName:'',waNum:'',sid:'',sec:'',reg:0,workDays:[1,2,3,4,5,6],pixKey:'',policy:'Cancelamentos com menos de 24h e faltas: o sinal não é devolvido.',depPct:30,awayDays:45,refN:3,refPrize:'Desconto de 20% no próximo atendimento'};
   if(!S.settings||typeof S.settings!=='object')S.settings={};
@@ -948,7 +948,7 @@ function collectSvcs(){
   collectFixed();
   var box=document.getElementById('svcs'); if(!box)return false;
   var out=[];
-  box.querySelectorAll('.svcrow').forEach(function(r){var n=r.querySelector('.sn').value.trim();if(n){var sid=r.getAttribute('data-sid'),old=S.services.filter(function(x){return x.id===sid})[0];out.push({id:sid,name:n,price:+String(r.querySelector('.sp').value).replace(',','.')||0,dur:Math.max(5,parseInt(r.querySelector('.sd').value,10)||60),color:r.querySelector('.sc').value||'#e879a9',ret:Math.max(0,parseInt(r.querySelector('.sret').value,10)||0),uses:old&&old.uses?old.uses:[]})}});
+  box.querySelectorAll('.svcrow').forEach(function(r){var n=r.querySelector('.sn').value.trim();if(n){var sid=r.getAttribute('data-sid'),old=S.services.filter(function(x){return x.id===sid})[0];out.push({id:sid,name:n,price:+String(r.querySelector('.sp').value).replace(',','.')||0,dur:Math.max(5,parseInt(r.querySelector('.sd').value,10)||60),color:r.querySelector('.sc').value||'#e879a9',ret:Math.max(0,parseInt(r.querySelector('.sret').value,10)||0),per:r.querySelector('.sper').checked?1:0,uses:old&&old.uses?old.uses:[]})}});
   S.services=out;save();return true;
 }
 function closeSheet(){collectSvcs();document.getElementById('sheetWrap').innerHTML='';if(sheetOpen){sheetOpen=false;try{history.back()}catch(e){}}}
@@ -1019,19 +1019,23 @@ function apptForm(id,date){
   h+='<label>Cliente<select id="f_client"><option value="">— escolher —</option>'+cs.map(function(c){return '<option value="'+c.id+'"'+(a&&a.clientId===c.id?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select></label>';
   h+='<label>…ou nova cliente (só o nome)<input id="f_new" placeholder="Nome da nova cliente"></label>';
   h+='<div class="row"><label>Data<input id="f_date" type="date" value="'+(a?a.date:date)+'"></label><label>Hora<input id="f_time" type="time" value="'+(a?a.time:'09:00')+'"></label></div>';
-  h+='<label>Serviço<select id="f_svc">'+S.services.map(function(s){return '<option value="'+s.id+'" data-p="'+s.price+'" data-d="'+s.dur+'"'+(a&&a.service===s.name?' selected':'')+'>'+esc(s.name)+' — '+money(s.price)+'</option>'}).join('')+'<option value="__o"'+(a&&!S.services.some(function(s){return s.name===a.service})?' selected':'')+'>Outro…</option></select></label>';
+  h+='<label>Serviço<select id="f_svc">'+S.services.map(function(s){return '<option value="'+s.id+'" data-p="'+s.price+'" data-d="'+s.dur+'" data-n="'+(+s.per?1:0)+'"'+(a&&a.service===s.name?' selected':'')+'>'+esc(s.name)+' — '+money(s.price)+(+s.per?' por unha':'')+'</option>'}).join('')+'<option value="__o"'+(a&&!S.services.some(function(s){return s.name===a.service})?' selected':'')+'>Outro…</option></select></label>';
   h+='<label id="f_oWrap" style="display:none">Nome do serviço<input id="f_other" value="'+esc(a?a.service:'')+'"></label>';
   h+='<label>Duração (minutos)<input id="f_dur" type="number" inputmode="numeric" min="5" step="5" value="'+(a?apptDur(a):(S.services[0]?S.services[0].dur:60))+'"></label><div id="f_warn"></div>';
+  h+='<label id="f_nWrap" style="display:none">Quantas unhas?<input id="f_nails" type="number" inputmode="numeric" min="1" max="20" value="'+(a&&+a.nails>0?a.nails:10)+'"></label>';
   h+='<label>Valor (R$)<input id="f_price" type="number" inputmode="decimal" step="0.01" value="'+(a?a.price:(S.services[0]?S.services[0].price:0))+'"></label>';
   h+='<label>Sinal (R$), opcional<input id="f_dep" type="number" inputmode="decimal" step="0.01" value="'+(a&&+a.dep>0?a.dep:'')+'" placeholder="0,00"></label>';
   h+='<label>Observações<textarea id="f_notes">'+esc(a?a.notes:'')+'</textarea></label>';
   h+='<div class="stack"><button class="btn" data-act="saveAppt" data-id="'+(id||'')+'">Salvar</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>';
   sheet(h);
   var sel=document.getElementById('f_svc');
-  function sync(){document.getElementById('f_oWrap').style.display=sel.value==='__o'?'block':'none'}
-  sel.addEventListener('change',function(){var o=sel.options[sel.selectedIndex];if(o.getAttribute('data-p')!=null)document.getElementById('f_price').value=o.getAttribute('data-p');if(o.getAttribute('data-d')!=null)document.getElementById('f_dur').value=o.getAttribute('data-d');sync();apptWarn(id)});
+  function isPer(){var o=sel.options[sel.selectedIndex];return !!(o&&o.getAttribute('data-n')==='1')}
+  function sync(){document.getElementById('f_oWrap').style.display=sel.value==='__o'?'block':'none';document.getElementById('f_nWrap').style.display=isPer()?'block':'none'}
+  function perCalc(){if(!isPer())return;var n=Math.max(1,Math.min(20,parseInt(val('f_nails'),10)||0));if(!n)return;document.getElementById('f_price').value=Math.round(+sel.options[sel.selectedIndex].getAttribute('data-p')*n*100)/100;apptWarn(id)}
+  document.getElementById('f_nails').addEventListener('input',perCalc);
+  sel.addEventListener('change',function(){var o=sel.options[sel.selectedIndex];if(o.getAttribute('data-p')!=null)document.getElementById('f_price').value=o.getAttribute('data-p');if(o.getAttribute('data-d')!=null)document.getElementById('f_dur').value=o.getAttribute('data-d');sync();perCalc();apptWarn(id)});
   ['f_client','f_new','f_date','f_time','f_dur','f_price','f_dep'].forEach(function(k){var el=document.getElementById(k);el.addEventListener('input',function(){apptWarn(id)});el.addEventListener('change',function(){apptWarn(id)})});
-  sync();apptWarn(id);
+  if(isPer()&&!a)perCalc();sync();apptWarn(id);
 }
 var ackKey='';
 function apptIssues(id){
@@ -1068,7 +1072,7 @@ function saveAppt(id){
   if(!cid){var c={id:uid(),name:nn,phone:'',birthday:'',status:'novo',notes:''};S.clients.push(c);cid=c.id}
   var sv=val('f_svc'), name=sv==='__o'?(val('f_other').trim()||'Atendimento'):(S.services.filter(function(s){return s.id===sv})[0]||{name:'Atendimento'}).name;
   var a=id?apptById(id):{id:uid(),status:'agendado'};
-  a.clientId=cid;a.date=val('f_date');a.time=val('f_time');a.service=name;a.price=+val('f_price')||0;a.notes=val('f_notes');a.dur=Math.max(5,parseInt(val('f_dur'),10)||60);a.alerted=false;a.nudged=false;setDep(a,+val('f_dep')||0);
+  a.clientId=cid;a.date=val('f_date');a.time=val('f_time');a.service=name;a.price=+val('f_price')||0;a.notes=val('f_notes');a.dur=Math.max(5,parseInt(val('f_dur'),10)||60);a.nails=(sv!=='__o'&&(S.services.filter(function(s){return s.id===sv})[0]||{}).per)?Math.max(1,Math.min(20,parseInt(val('f_nails'),10)||10)):0;a.alerted=false;a.nudged=false;setDep(a,+val('f_dep')||0);
   if(!id)S.appts.push(a);
   S.wait=S.wait.filter(function(w){return w.clientId!==cid});
   if(a.date){selDay=a.date;calMonth=firstOfMonth(parse(a.date))}
@@ -1085,7 +1089,7 @@ function apptDetail(id){
   var al=allergyOf(a.clientId), cl=clientById(a.clientId), t=iso(new Date()), pk=a.status==='agendado'?pkFor(a):null;
   var rest=Math.max(0,(+a.price||0)-(a.depPaid?(+a.dep||0):0));
   var h='<h3>'+esc(cname(a.clientId))+'</h3>'+(al?alertBox(al):'')+'<div class="card">';
-  h+='<div class="kv"><span>Quando</span><b>'+a.date.split('-').reverse().join('/')+', '+esc(rangeTxt(a))+' ('+apptDur(a)+' min)</b></div><div class="kv"><span>Serviço</span><b>'+esc(a.service)+'</b></div><div class="kv"><span>Valor</span><b>'+money(a.price)+'</b></div>';
+  h+='<div class="kv"><span>Quando</span><b>'+a.date.split('-').reverse().join('/')+', '+esc(rangeTxt(a))+' ('+apptDur(a)+' min)</b></div><div class="kv"><span>Serviço</span><b>'+esc(a.service)+(+a.nails>0?' · '+a.nails+(+a.nails===1?' unha':' unhas'):'')+'</b></div><div class="kv"><span>Valor</span><b>'+money(a.price)+'</b></div>';
   if(+a.dep>0)h+='<div class="kv"><span>Sinal</span><b>'+money(a.dep)+(a.depPaid?' ✅ pago':' ⏳ pendente')+'</b></div>';
   h+='<div class="kv"><span>Situação</span><b>'+(a.noshow?'Faltou':{agendado:'Agendado',concluido:'Concluído',cancelado:'Cancelado'}[a.status])+'</b></div>';
   if(a.status==='agendado')h+='<div class="kv"><span>Confirmação</span><b>'+(a.conf==='ok'?'✅ confirmada':'⏳ sem resposta')+'</b></div>';
@@ -1490,9 +1494,9 @@ function wkProblems(){
   return out.map(esc).join('<br>');
 }
 function wkRefresh(){var w=document.getElementById('wkWarn');if(w)w.innerHTML=wkProblems();document.querySelectorAll('.wkrow').forEach(function(r){var c=S.settings.week[+r.getAttribute('data-wi')],s=tmin(c.s),e=tmin(c.e);r.classList.toggle('bad',!!c.on&&(s==null||e==null||e<=s))})}
-function svcRow(s){return '<details class="svcrow" data-sid="'+s.id+'"'+(s.name?'':' open')+'><summary><i class="sdot" style="background:'+(s.color||'#e879a9')+'"></i><b class="sname">'+(esc(s.name)||'Novo serviço')+'</b><span class="smeta">'+svcMeta(s)+'</span></summary><div class="svcbody"><input class="sn" value="'+esc(s.name)+'" placeholder="Nome"><label>Preço (R$)<input class="sp" type="number" inputmode="decimal" step="0.01" value="'+s.price+'"></label><label>Duração (min)<input class="sd" type="number" inputmode="numeric" step="5" value="'+(s.dur||60)+'"></label><label>Cor<input class="sc" type="color" value="'+(s.color||'#e879a9')+'"></label><button data-act="rmSvc" aria-label="Remover serviço">✕</button><label class="sr">Voltar em (dias, 0 = não avisar). Usado em “Hora de voltar”<input class="sret" type="number" inputmode="numeric" value="'+(+s.ret||0)+'"></label></div></details>'}
-function svcMeta(s){return 'R$ '+(+String(s.price).replace(',','.')||0).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:2})+' · '+(s.dur||60)+' min'}
-function svcSum(r){var n=r.querySelector('.sn').value.trim(),p=r.querySelector('.sp').value,d=parseInt(r.querySelector('.sd').value,10)||60;r.querySelector('.sname').textContent=n||'Novo serviço';r.querySelector('.smeta').textContent=svcMeta({price:p,dur:d});r.querySelector('.sdot').style.background=r.querySelector('.sc').value}
+function svcRow(s){return '<details class="svcrow" data-sid="'+s.id+'"'+(s.name?'':' open')+'><summary><i class="sdot" style="background:'+(s.color||'#e879a9')+'"></i><b class="sname">'+(esc(s.name)||'Novo serviço')+'</b><span class="smeta">'+svcMeta(s)+'</span></summary><div class="svcbody"><input class="sn" value="'+esc(s.name)+'" placeholder="Nome"><label>Preço (R$) — se marcar “por unha”, é o valor de cada unha<input class="sp" type="number" inputmode="decimal" step="0.01" value="'+s.price+'"></label><label>Duração (min)<input class="sd" type="number" inputmode="numeric" step="5" value="'+(s.dur||60)+'"></label><label>Cor<input class="sc" type="color" value="'+(s.color||'#e879a9')+'"></label><button data-act="rmSvc" aria-label="Remover serviço">✕</button><label class="sr" style="flex-direction:row;align-items:center;gap:10px"><input class="sper" type="checkbox"'+(+s.per?' checked':'')+' style="width:auto"> Cobrar por unha (ex.: manutenção). Na hora de agendar, você informa quantas unhas e o valor é calculado</label><label class="sr">Voltar em (dias, 0 = não avisar). Usado em “Hora de voltar”<input class="sret" type="number" inputmode="numeric" value="'+(+s.ret||0)+'"></label></div></details>'}
+function svcMeta(s){return 'R$ '+(+String(s.price).replace(',','.')||0).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:2})+(+s.per?' por unha':'')+' · '+(s.dur||60)+' min'}
+function svcSum(r){var n=r.querySelector('.sn').value.trim(),p=r.querySelector('.sp').value,d=parseInt(r.querySelector('.sd').value,10)||60;r.querySelector('.sname').textContent=n||'Novo serviço';r.querySelector('.smeta').textContent=svcMeta({price:p,dur:d,per:r.querySelector('.sper').checked?1:0});r.querySelector('.sdot').style.background=r.querySelector('.sc').value}
 function acc(id,title,sum,body){return '<details class="cfg" data-cfg="'+id+'"><summary><span class="cfg-t">'+title+'</span><span class="cfg-s" data-sum="'+id+'">'+sum+'</span></summary><div class="cfg-b">'+body+'</div></details>'}
 function cfgSum(id){
   var st=S.settings,n;
